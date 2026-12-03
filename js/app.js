@@ -171,14 +171,14 @@
   // ================= CONSISTENCY MAP + ARCHIVE =================
   const STATE_NAME = { done: 'Session done', rest: 'Rest day', missed: 'Missed', today: 'Today', plan: 'Planned', pre: 'Before plan' };
   function yearCard() {
-    const end = P.addDays(P.mondayOf(TODAY), 6), start = P.addDays(end, -(53 * 7 - 1));
+    const start = P.mondayOf(P.START);
     let done = 0, planned = 0, longest = 0, run = 0;
     const cells = [...Array(371)].map((_, i) => {
       const d = P.addDays(start, i), st = dayState(d);
       if (d >= P.START && d <= TODAY) { if (st === 'done') { done++; run++; longest = Math.max(longest, run); } else if (st === 'missed') run = 0; if (P.sessionFor(d).type !== 'rest') planned++; }
       return `<i class="ym ${st}" data-tip="${esc(nice(d) + ' · ' + STATE_NAME[st])}"></i>`;
     }).join('');
-    return `<div class="card" style="margin-top:14px"><h3>Consistency map <small>last 53 weeks · ${done} sessions done${planned ? ' of ' + planned + ' planned' : ''} · longest run ${longest}</small></h3>
+    return `<div class="card" style="margin-top:14px"><h3>Consistency map <small>plan year · ${done} sessions done${planned ? ' of ' + planned + ' planned' : ''} · longest run ${longest}</small></h3>
       <div id="ymap" class="ymap" tabindex="0" aria-label="Year heatmap of training days">${cells}</div>
       <div class="legend"><span><i class="ym done" style="display:inline-block"></i> Done</span><span><i class="ym missed" style="display:inline-block"></i> Missed</span><span><i class="ym rest" style="display:inline-block"></i> Rest</span><span><i class="ym plan" style="display:inline-block"></i> Planned</span></div></div>`;
   }
@@ -379,7 +379,7 @@
     const y = window.scrollY;
     $('#view').innerHTML = (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, journal: renderJournal, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
     window.scrollTo(0, y);
-    const ym = $('#ymap'); if (ym) ym.scrollLeft = ym.scrollWidth;
+    const ym = $('#ymap'); if (ym) { const tw = ym.querySelector('.today'); if (tw) ym.scrollLeft = Math.max(0, tw.offsetLeft - 120); }
   }
   const rowSet = el => { const r = el.closest('.srow'); return { w: r.querySelector('[data-k=w]'), r: r.querySelector('[data-k=r]') }; };
   const num = v => { const x = parseFloat(v); return isNaN(x) ? null : x; };

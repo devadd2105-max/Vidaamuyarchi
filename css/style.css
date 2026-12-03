@@ -239,3 +239,4 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .card:hover{border-color:rgba(244,237,224,.2)}button.btn:active,.chip:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .tabs button{font-size:9.5px;padding-left:0;padding-right:0}
+:root{color-scheme:dark}
