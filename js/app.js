@@ -389,7 +389,7 @@
         <input id="csvFiles" type="file" accept=".csv,text/csv" multiple data-change="csvfiles">
         <p style="margin:14px 0 6px"><b>2. Automatic sync from your phone (Android app)</b></p>
         <p class="note" style="margin:0 0 8px">The Vidaamuyarchi Watch app on your phone sends steps, calories, sleep, heart rate and weight every hour. Sign in to Cloud sync under Plan and settings on this device and they appear here. Stress and full body composition still come from route 1.</p>
-        <button class="btn gold" data-act="sync-now">Sync now</button>
+        <a class="btn" href="https://github.com/devadd2105-max/Vidaamuyarchi/releases/download/latest/vidaamuyarchi-watch.apk" download>Download Android watch app (APK)</a> <button class="btn gold" data-act="sync-now">Sync now</button>
         <details style="margin-top:10px"><summary class="note">Old route: Google Sheet CSV</summary><button class="btn alt" style="margin-top:8px" data-act="sync-csv">Sync from Google Sheet now</button></details></div>
       <div class="card"><h3>Enter by hand <small>${shortNice(view)}</small></h3><div class="fields">${fld('steps', 'Steps')}${fld('kcal', 'Active kcal')}${fld('totalKcal', 'Total kcal burned')}${fld('exerciseMin', 'Exercise min')}${fld('bf', 'Body fat %', 0.1)}${fld('muscle', 'Skeletal muscle kg', 0.1)}${fld('stress', 'Stress score')}${fld('sleepH', 'Sleep hours', 0.1)}${fld('sleepScore', 'Sleep score')}${fld('rhr', 'Resting HR')}${fld('waist', 'Waist cm', 0.5)}</div>
         <p class="note">Watch body fat is a rough estimate. Compare readings taken under the same conditions each week and trust the waist and mirror more.</p></div></div>
