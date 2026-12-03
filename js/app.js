@@ -101,7 +101,7 @@
     const hasKey = !!D.settings.geminiKey;
     return `<div class="card hero"><h3>Today's intake</h3><h2>${Math.round(t.kcal)} <small style="font-size:14px;color:#9a98a6">of ${kt} kcal</small></h2><div class="sub">Protein ${Math.round(t.protein)} g of ${PLAN.PROTEIN} g. Remaining ${Math.max(0, kt - Math.round(t.kcal))} kcal (never go below 2,100).</div></div>
     <div class="card"><h3>Photo to calories</h3>
-      ${hasKey ? '' : '<p class="note warn">Add your Gemini API key in Plan &gt; Settings to enable this.</p>'}
+      ${hasKey ? '' : '<p class="note warn">Log in to unlock the API key (or paste one in Plan &gt; Settings).</p>'}
       <input id="photoIn" type="file" accept="image/*" capture="environment" data-change="photo">
       ${photoData ? `<img class="photo" src="${photoData.url}" alt="Food photo">` : ''}
       <div class="row" style="margin-top:8px"><input id="gIn" type="number" inputmode="decimal" placeholder="Total mass of food (g)"><button class="btn fix" data-act="analyze" ${hasKey && photoData ? '' : 'disabled'}>Estimate</button></div>
@@ -171,9 +171,10 @@
     return `<div class="card"><h3>Week of ${nice(mon)}</h3><div class="row" style="margin-bottom:8px"><button class="btn alt fix" data-act="wk" data-n="-7">&#8249;</button><div class="wk">${strip}</div><button class="btn alt fix" data-act="wk" data-n="7">&#8250;</button></div>${list}</div>
     <div class="card"><h3>15-week plan</h3><table><tr><th></th><th>Mon</th><th>Focus</th><th>kg</th></tr>${wrows}</table><p class="note">Phase 3 (16 Mar to 31 May): same split, about 0.9 kg a week to about 71-72 kg by 30 Apr and 70 kg by mid-May.</p></div>
     <div class="card"><h3>Settings</h3>
-      <label class="note">Gemini API key (for photo calories, stored only on this device)</label><input id="sKey" type="password" placeholder="Paste key" value="${esc(S.geminiKey)}" style="margin:4px 0 10px">
+      <label class="note">Gemini API key (unlocked by your login, stored only on this device)</label><input id="sKey" type="password" placeholder="Paste key" value="${esc(S.geminiKey)}" style="margin:4px 0 10px">
       <label class="note">Published Google Sheet CSV link (watch data)</label><input id="sCsv" placeholder="https://docs.google.com/.../pub?output=csv" value="${esc(S.csvUrl)}" style="margin:4px 0 10px">
       <div class="row"><button class="btn" data-act="save-settings">Save settings</button><button class="btn alt" data-act="notify">${S.notify ? 'Notifications: ON' : 'Enable notifications'}</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn alt" data-act="logout">Log out on this device</button></div>
       <p class="note">Notifications fire while the app is open or running in the background. Your Gym calendar reminders are the reliable wake-up alarm.</p></div>
     <div class="card"><h3>Backup and move between devices</h3>
       <div class="row"><button class="btn alt" data-act="export">Copy backup</button><button class="btn alt" data-act="import">Restore from box</button></div>
@@ -205,6 +206,7 @@
     goto(el) { view = el.dataset.d; planWeek = null; tab = 'today'; render(); },
     wk(el) { planWeek = PLAN.addDays(planWeek || PLAN.mondayOf(view), +el.dataset.n); render(); },
     'save-settings'() { D.settings.geminiKey = $('#sKey').value.trim(); D.settings.csvUrl = $('#sCsv').value.trim(); Store.save(); toast('Settings saved'); },
+    logout() { if (window.vmLogout) window.vmLogout(); },
     async notify() { if (!('Notification' in window)) return toast('Not supported here'); const p = await Notification.requestPermission(); D.settings.notify = p === 'granted'; Store.save(); toast(D.settings.notify ? 'Notifications on' : 'Permission denied'); render(); },
     export() { $('#bk').value = Store.exportJSON(); $('#bk').select(); try { navigator.clipboard.writeText($('#bk').value); toast('Copied'); } catch (e) { toast('Select and copy'); } },
     import() { try { Store.importJSON($('#bk').value); toast('Restored'); location.reload(); } catch (e) { toast('Invalid backup'); } },
@@ -261,12 +263,9 @@
   }
 
   // ---------- boot ----------
-  (function setupFromHash() {
-    const m = location.hash.match(/key=([^&]+)/);
-    if (m) { try { D.settings.geminiKey = decodeURIComponent(m[1]); Store.save(); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => toast('API key saved on this device'), 400); } catch (e) { /* ignore */ } }
-  })();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
   setInterval(() => { const t = sgToday(); if (t !== TODAY) { if (view === TODAY) view = t; TODAY = t; render(); } notifyTick(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncCsv(false).then(render); } });
+  window.vmRefresh = render;
   syncCsv(false).then(render); render(); notifyTick();
 })();

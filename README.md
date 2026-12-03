@@ -46,7 +46,7 @@ Static site, no build step. Open `index.html` through any web server, e.g. `pyth
 Logic tests: `node tests/logic.test.js`
 
 ## Setup per device
-- **Gemini API key** (photo calories): paste it in Plan > Settings. It is stored only in that browser, never in this repo. Restrict the key to this site's address in Google AI Studio.
+- **Login and API key:** the Gemini key is stored encrypted in `js/vault.js` (AES-GCM, key derived from the username and password with PBKDF2, 600k rounds). Logging in on a device decrypts it into that browser only. The password is not in the repo. Note: the repo is public, so a weak password can be guessed offline; use a long one. For real server-side protection, move the key into a Cloudflare Worker or Netlify function.
 - **Watch data:** Health Sync (Android) exports Samsung Health to a Google Sheet with columns `date, steps, calories, body_fat`. Publish the sheet to the web as CSV and paste the link in Plan > Settings.
 - **Move data between devices:** Plan > Backup, copy on one device, restore on the other. Data is local to each browser; live cross-device sync needs a hosted database (not set up).
 

@@ -46,3 +46,10 @@ const rep = S.weeklyReport(data, '2026-12-07'); assert.ok(rep.planned >= 3 && re
 const rows = S.parseCSV('Date,Steps,Calories,Body Fat\n2026-12-05,10234,640,37.8\n06/12/2026,8000,500,\nbad,1,1,1');
 assert.strictEqual(rows.length, 2); assert.strictEqual(rows[0].steps, 10234); assert.strictEqual(rows[0].bf, 37.8); assert.strictEqual(rows[1].date, '2026-12-06'); assert.strictEqual(rows[1].bf, undefined);
 console.log('all tests passed, days checked:', n);
+// vault round trip (uses the committed vault with a wrong password only)
+(async () => {
+  const Auth = require('../js/auth.js'), V = require('../js/vault.js');
+  try { await Auth.decrypt('devadd2105', 'definitely-wrong', V); throw new Error('wrong password decrypted'); } catch (e) { if (e.message === 'wrong password decrypted') throw e; }
+  const v = await Auth.encrypt('u', 'p', 'secret', 1000); assert.strictEqual(await Auth.decrypt('U', 'p', v), 'secret');
+  console.log('vault tests passed');
+})();

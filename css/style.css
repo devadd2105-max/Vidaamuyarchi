@@ -55,3 +55,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;b
 .foodrow:first-of-type{border-top:0}.foodrow button{background:none;border:0;color:var(--mut);font-size:18px}
 .photo{max-width:100%;border-radius:12px;margin:8px 0}
 @media(min-width:760px){body{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+.login{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px}
+.login[hidden]{display:none}
+.login form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.login .ta{font-size:34px;font-weight:800;color:var(--gold)}.login .en{letter-spacing:4px;color:var(--mut);font-size:12px;margin-bottom:14px}
+body.locked main,body.locked .tabs,body.locked .top,body.locked .datebar{visibility:hidden}
