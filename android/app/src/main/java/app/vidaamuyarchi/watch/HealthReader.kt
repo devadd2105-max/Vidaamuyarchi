@@ -52,7 +52,18 @@ object HealthReader {
             if (has(HeartRateRecord::class)) metrics += HeartRateRecord.BPM_MIN
             if (metrics.isNotEmpty()) {
                 val a = hc.aggregate(AggregateRequest(metrics, range))
-                a[StepsRecord.COUNT_TOTAL]?.let { m.put("steps", it) }
+                var steps = a[StepsRecord.COUNT_TOTAL] ?: 0L
+                if (has(StepsRecord::class)) {
+                    // Health Connect's aggregate keeps one source only; if Samsung Health and another app both write steps, take the biggest single source.
+                    val per = HashMap<String, Long>(); var token: String? = null
+                    do {
+                        val r = hc.readRecords(ReadRecordsRequest(StepsRecord::class, range, pageSize = 1000, pageToken = token))
+                        r.records.forEach { per[it.metadata.dataOrigin.packageName] = (per[it.metadata.dataOrigin.packageName] ?: 0L) + it.count }
+                        token = r.pageToken
+                    } while (token != null)
+                    per.maxByOrNull { it.value }?.let { if (it.value > steps) { steps = it.value; m.put("stepsSrc", it.key) } }
+                }
+                if (steps > 0 || a[StepsRecord.COUNT_TOTAL] != null) m.put("steps", steps)
                 a[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.let { m.put("totalKcal", Math.round(it.inKilocalories)) }
                 a[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.let { m.put("kcal", Math.round(it.inKilocalories)) }
                 a[SleepSessionRecord.SLEEP_DURATION_TOTAL]?.let { m.put("sleepH", r1(it.seconds / 3600.0)) }

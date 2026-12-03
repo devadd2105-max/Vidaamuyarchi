@@ -10,7 +10,7 @@
   const shortNice = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const f1 = n => (n == null || isNaN(n) ? '--' : (Math.round(n * 10) / 10).toFixed(1));
   const r0 = n => (n == null || isNaN(n) ? '--' : Math.round(n).toLocaleString());
-  let TODAY = sgToday(), tab = 'today', view = TODAY, planWeek = null, photoData = null, foodRange = 14, liftSel = null, coachText = '';
+  let TODAY = sgToday(), tab = 'today', view = TODAY, planWeek = null, photoData = null, foodRange = 30, liftSel = null, coachText = '';
 
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2000); }
   const sessionItem = name => P.sessionFor(view).items.find(i => i.name === name);
@@ -21,6 +21,41 @@
     return `<div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="8"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${color}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c * p} ${c}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" fill="#f6f3ec" font-size="15" font-weight="800">${Math.round(p * 100)}%</text></svg><div class="v">${val}</div><div class="l">${label}</div></div>`;
   }
   const tile = (label, value, sub, cls = '') => `<div class="tile"><small>${label}</small><b class="${cls}">${value}</b><span>${sub || ''}</span></div>`;
+
+
+  // ================= SHARED UI =================
+  const QUOTES = ['Show up even when it is dull. That is the whole trick.', 'You do not need to feel ready. You need to start the warm-up.', 'Never miss twice. One slip is nothing, two is a habit.', 'The 5 AM version of you is building the one who passes IPPT.', 'Small reps, every day, add up to a different body.', 'Discipline is just remembering what you want most.', 'Tired is temporary. Strong is the thing you keep.', 'Every set you finish is a vote for who you are becoming.', 'Fit for service. Sharp for cyber. Consistent for life.', 'Progress is quiet. The scale and the bar will speak later.', 'Eat clean, lift heavy, sleep early. Repeat.', 'Outwork yesterday, not other people.', 'A bad session still beats a skipped one.', 'Today is a rep. Do the rep.'];
+  const quoteOf = d => QUOTES[Math.abs(P.diffDays(P.START, d)) % QUOTES.length];
+  const RANGES = [[7, '7D'], [30, '30D'], [90, '90D']];
+  const rangeSeg = () => `<div class="seg">${RANGES.map(([n, l]) => `<button data-act="range" data-n="${n}" class="${foodRange === n ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const rangeDays = n => [...Array(n)].map((_, i) => P.addDays(TODAY, -(n - 1 - i))).filter(d => d >= P.START);
+  const dayState = d => { const s = P.sessionFor(d); if (d < P.START) return 'pre'; if (Stats.sessionComplete(D, d)) return 'done'; if (s.type === 'rest') return d === TODAY ? 'today' : 'rest'; if (d === TODAY) return 'today'; return d < TODAY ? 'missed' : 'plan'; };
+  const STATE_ICON = { done: '&#10003;', missed: '&times;', rest: '&#9790;', today: '&#9679;', plan: '', pre: '' };
+  function kpiStrip() {
+    const b = D.body[TODAY] || {}, st = Stats.streaks(D, TODAY), l = Stats.latest(D.weights), rh = b.rhr != null ? { v: b.rhr } : Metrics.lastVal(D, 'rhr'), sl = b.sleepH != null ? { v: b.sleepH } : Metrics.lastVal(D, 'sleepH');
+    const lost = l ? 89.9 - l[1] : 0, k = (cls, label, val, sub, pct) => `<div class="kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span><i style="width:${Math.round(Math.max(0, Math.min(1, pct || 0)) * 100)}%"></i></div>`;
+    return `<div class="kpis">${k('c1', 'Steps today', r0(b.steps || 0), 'goal 10,000', (b.steps || 0) / 10000)}${k('c2', 'Active kcal', b.kcal != null ? r0(b.kcal) : '--', 'watch', (b.kcal || 0) / 800)}${k('c3', 'Resting HR', rh ? Math.round(rh.v) : '--', 'bpm', rh ? 0.6 : 0)}${k('c4', 'Sleep', sl ? f1(sl.v) + ' h' : '--', 'target 7.5 h', sl ? sl.v / 7.5 : 0)}${k('c5', 'Workout streak', st.workout + ' &#128293;', 'never miss twice', Math.min(1, st.workout / 14))}${k('c6', 'Lost so far', f1(lost) + ' kg', 'goal 70 kg', lost / (89.9 - 70))}</div>`;
+  }
+  function calendar() {
+    const mon = P.addDays(P.mondayOf(TODAY), -35), days = [...Array(49)].map((_, i) => P.addDays(mon, i)), st = Stats.streaks(D, TODAY);
+    const done = days.filter(d => dayState(d) === 'done').length, planned = days.filter(d => d >= P.START && d <= TODAY && P.sessionFor(d).type !== 'rest').length;
+    return `<div class="card"><h3>Calendar <small>${st.workout}-day streak · ${done} sessions done</small></h3><div class="cal head">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="cal">${days.map(d => { const s = dayState(d); return `<button class="cd ${s} ${d === view ? 'sel' : ''}" data-act="goto" data-d="${d}" title="${esc(nice(d) + ' · ' + P.sessionFor(d).title)}"><b>${+d.slice(8)}</b><em>${STATE_ICON[s]}</em></button>`; }).join('')}</div>
+      <div class="legend"><span><i style="background:#3ddc97"></i>Done</span><span><i style="background:#ff4d5a"></i>Missed</span><span><i style="background:#f6c453"></i>Today</span><span><i style="background:#55aaff"></i>Rest</span><span><i style="background:rgba(255,255,255,.18)"></i>Planned</span></div></div>`;
+  }
+  function weekCard() {
+    const mon = P.mondayOf(TODAY), days = [...Array(7)].map((_, i) => P.addDays(mon, i));
+    return `<div class="card"><h3>This week <small>${shortNice(mon)} to ${shortNice(days[6])}</small></h3>${days.map(d => { const q = P.sessionFor(d), s = dayState(d), n = q.items.length; return `<button class="wrow ${s} ${d === view ? 'sel' : ''}" data-act="goto" data-d="${d}"><span class="wd">${q.dayName.slice(0, 3)}<b>${+d.slice(8)}</b></span><span class="wt"><b>${esc(q.title)}</b><small>${esc(q.time || '')}${q.type === 'rest' ? '' : ' · ' + n + ' blocks'}</small></span><span class="wst">${STATE_ICON[s] || ''}</span></button>`; }).join('')}</div>`;
+  }
+  const PROTEIN_FOODS = [['Egg', 1, 70, 6], ['2 eggs', 1, 140, 12], ['Chicken breast 100 g', 1, 165, 31], ['Fish fillet 100 g', 1, 130, 22], ['Whey scoop', 1, 120, 24], ['Greek yogurt 170 g', 1, 100, 17], ['Tofu 100 g', 1, 76, 8], ['Tuna can', 1, 110, 25], ['Milk 250 ml', 1, 150, 8], ['Dhal cup', 1, 230, 12]];
+  function proteinCard(ft) {
+    const left = Math.max(0, P.PROTEIN - ft.protein), per = Math.round(P.PROTEIN / 4);
+    const chips = PROTEIN_FOODS.map((f, i) => `<button class="chip" data-act="pfood" data-i="${i}">+ ${f[0]} <small>${f[3]} g</small></button>`).join('');
+    const meals = D.meals.slice(0, 6).map((m, i) => `<button class="chip" data-act="meal" data-i="${i}">${esc(m.name)} <small>${r0(m.protein || 0)} g</small></button>`).join('');
+    return `<div class="card"><h3>Protein <small>${r0(ft.protein)} / ${P.PROTEIN} g</small></h3><div class="pbar"><i style="width:${Math.min(100, Math.round(100 * ft.protein / P.PROTEIN))}%;background:linear-gradient(90deg,#3ddc97,#55aaff)"></i></div>
+      <p class="note" style="margin:8px 0">${left ? r0(left) + ' g to go. Aim for about ' + per + ' g at each of 4 meals.' : 'Protein target reached. Nice.'} Tap to log, amounts are typical servings.</p><div class="chips">${chips}${meals}</div>
+      <p class="note" style="margin-top:8px">No label? Palm of cooked chicken or fish is about 25-30 g, one egg 6 g. Packaged food shows protein per serving on the back. Use Food for photos and custom items.</p></div>`;
+  }
 
   // ================= TODAY =================
   function exBlock(item) {
@@ -34,8 +69,9 @@
         : `<div class="srow t"><span>Set ${i + 1}</span><input type="number" inputmode="numeric" placeholder="${sug.r}" value="${s.r ?? ''}" data-change="set" data-n="${ex}" data-i="${i}" data-k="r" aria-label="${t === 'time' ? 'Seconds' : 'Reps'}"><button class="sck ${on}" data-act="set-ck" data-n="${ex}" data-i="${i}" aria-label="Done">&#10003;</button></div>`;
     }
     const vol = Progression.volume(sets.filter(s => s.d));
+    const prior = Progression.liftHistory(D, item.name).filter(h => h.date < view), best = prior.length ? Math.max(...prior.map(h => h.e1rm)) : 0, today1 = sets.filter(x => x.d && x.w > 0).map(Progression.e1rm), isPR = t === 'w' && today1.length && prior.length && Math.max(...today1) > best + 0.01;
     let next = ''; if (done && (t === 'w' || t === 'bw' || t === 'time')) { const nx = Progression.suggest(D, item, P.addDays(view, 1)); next = `<div class="next">Next time: ${t === 'w' && nx.w != null ? nx.w + ' kg × ' + nx.r : t === 'time' ? nx.r + ' sec' : nx.r + ' reps'}. ${esc(nx.reason)}</div>`; }
-    return `<div class="exc ${done ? 'done' : ''}" data-ex="${ex}"><div class="exh"><button class="ck ${done ? 'on' : ''}" data-act="ex-toggle" data-n="${ex}" aria-label="Complete exercise">&#10003;</button><div class="nm"><b>${ex}</b><div class="tgt">${tgt}</div></div></div><div class="why">${esc(sug.reason)}</div>${rows}<div class="exf"><button class="mini" data-act="set-add" data-n="${ex}">+ Set</button><button class="mini" data-act="set-rm" data-n="${ex}">− Set</button><span class="vol">${t === 'w' ? 'Volume ' + r0(vol) + ' kg' : ''}</span></div>${next}</div>`;
+    return `<div class="exc ${done ? 'done' : ''}" data-ex="${ex}"><div class="exh"><button class="ck ${done ? 'on' : ''}" data-act="ex-toggle" data-n="${ex}" aria-label="Complete exercise">&#10003;</button><div class="nm"><b>${ex}${isPR ? ' <span class="pr">PR</span>' : ''}</b><div class="tgt">${tgt}</div></div></div><div class="why">${esc(sug.reason)}</div>${rows}<div class="exf"><button class="mini" data-act="set-add" data-n="${ex}">+ Set</button><button class="mini" data-act="set-rm" data-n="${ex}">− Set</button><span class="vol">${t === 'w' ? 'Volume ' + r0(vol) + ' kg' : ''}</span></div>${next}</div>`;
   }
   function renderToday() {
     const s = P.sessionFor(view), dn = D.done[view] || {}, wl = P.weekLabel(view), prog = Stats.sessionProgress(D, view), complete = Stats.sessionComplete(D, view);
@@ -53,17 +89,18 @@
     const dlt = wd != null && prev != null ? wd - prev : null;
     return `
     <div class="card hero"><div><span class="tag ${s.type === 'test' ? 'red' : ''}">${esc(s.dayName)}</span>${wl ? `<span class="tag">${wl[0]}</span>` : ''}<span class="tag">${esc(s.time)}</span></div>
-      <h2>${esc(s.title)}</h2><div class="sub">${s.note ? esc(s.note) : 'Tick every set. Targets update from what you actually lift.'}</div>
+      <h2>${esc(s.title)}</h2><div class="sub">${s.note ? esc(s.note) : 'Tick every set. Targets update from what you actually lift.'}</div><div class="quote">&ldquo;${esc(quoteOf(view))}&rdquo;</div>
       <div class="pbar"><i style="width:${Math.round(prog * 100)}%"></i></div>
       <div class="row"><span class="note">${Math.round(prog * 100)}% of the session done</span><button class="btn fix ${complete ? 'alt' : 'gold'}" data-act="session-done">${complete ? 'Undo session' : 'Finish all as planned'}</button></div></div>
     <div class="grid two" style="margin-top:14px">
-      <div class="col"><div class="card"><h3>Workout <small>${s.items.length} blocks</small></h3>${items}</div>${resultBox}</div>
+      <div class="col"><div class="card"><h3>Workout <small>${s.items.length} blocks</small></h3>${items}</div>${resultBox}${weekCard()}</div>
       <div class="col">
         <div class="card"><h3>Body weight <small>${wd != null ? 'logged' : 'not logged yet'}</small></h3>
           <div class="row"><input id="wIn" class="bigin" type="number" inputmode="decimal" step="0.1" placeholder="--.-" value="${wd ?? ''}"><button class="btn fix" data-act="save-weight">Save</button></div>
-          <div class="note" style="margin-top:8px">Target ${f1(tgt)} kg${dlt != null ? ` · ${dlt <= 0 ? '' : '+'}${f1(dlt)} kg vs yesterday` : ''}${wd != null ? ` · <span class="${wd - tgt <= 0.6 ? 'good' : 'warn'}">${wd - tgt <= 0.6 ? 'on track' : 'above target'}</span>` : ''}</div></div>
+          <div class="note" style="margin-top:8px">${view < P.START ? 'Start 89.9 kg · goal 70 kg by mid-May' : 'Plan target today ' + f1(tgt) + ' kg · goal 70 kg'}${dlt != null ? ` · ${dlt <= 0 ? '' : '+'}${f1(dlt)} kg vs yesterday` : ''}${wd != null ? ` · <span class="${wd - tgt <= 0.6 ? 'good' : 'warn'}">${wd - tgt <= 0.6 ? 'on track' : 'above plan'}</span>` : ''}</div></div>
         <div class="card"><h3>Today</h3><div class="rings">${ring(water / P.WATER, '#55aaff', (water / 1000).toFixed(2) + ' L', 'Water')}${ring(ft.kcal / kt, '#f6c453', r0(ft.kcal), 'of ' + kt + ' kcal')}${ring(ft.protein / P.PROTEIN, '#3ddc97', r0(ft.protein) + ' g', 'Protein')}${ring((body.steps || 0) / 10000, '#ff4d5a', r0(body.steps || 0), 'Steps')}</div>
           <div class="chips" style="margin-top:12px"><button class="chip" data-act="water" data-ml="250">+250 ml</button><button class="chip" data-act="water" data-ml="500">+500 ml</button><button class="chip" data-act="water" data-ml="750">+750 ml</button><button class="chip" data-act="water" data-ml="-250">-250</button></div></div>
+        ${proteinCard(ft)}
         <div class="card"><h3>Energy <small>${bu ? (bu.src === 'watch' ? 'from your watch' : 'estimated') : ''}</small></h3><div class="tiles three">${tile('In', has ? r0(ft.kcal) : '--', 'kcal')}${tile('Out', bu ? r0(bu.total) : '--', 'kcal')}${tile('Deficit', has && bu ? r0(bu.total - ft.kcal) : '--', 'kcal', has && bu ? (bu.total - ft.kcal >= 0 ? 'good' : 'bad') : '')}</div></div>
         ${waistBox}
         <div class="card"><h3>Streaks</h3><div class="streaks"><div class="streak"><b>${st.workout}</b><small>Workout</small></div><div class="streak"><b>${st.water}</b><small>Water 3 L</small></div><div class="streak"><b>${st.food}</b><small>Food</small></div><div class="streak"><b>${st.weigh}</b><small>Weigh-in</small></div></div></div>
@@ -105,7 +142,7 @@
     const rows = list.map((f, i) => `<div class="foodrow"><span><b>${esc(f.name)}</b><br><span class="note">${f.g ? esc(f.g) + ' g · ' : ''}${r0(f.protein || 0)} g protein</span></span><span><b>${r0(f.kcal)} kcal</b> <button data-act="del-food" data-i="${i}" aria-label="Delete">&times;</button></span></div>`).join('') || '<div class="note">Nothing logged for this day.</div>';
     const chips = D.meals.map((m, i) => `<button class="chip" data-act="meal" data-i="${i}">${esc(m.name)} · ${r0(m.kcal)}</button>`).join('');
     const hasKey = !!D.settings.geminiKey;
-    const seg = `<div class="seg">${[7, 14, 30].map(n => `<button data-act="range" data-n="${n}" class="${foodRange === n ? 'on' : ''}">${n}d</button>`).join('')}</div>`;
+    const seg = rangeSeg();
     return `<div class="tiles four">${tile('Eaten today', r0(t.kcal), 'of ' + kt + ' kcal')}${tile('Remaining', r0(Math.max(0, kt - t.kcal)), 'never below 2,100/day')}${tile('Protein', r0(t.protein) + ' g', 'goal ' + P.PROTEIN + ' g')}${tile('Avg deficit', sum.avgDeficit != null ? r0(sum.avgDeficit) : '--', 'kcal/day, last ' + foodRange + 'd', sum.avgDeficit > 0 ? 'good' : '')}</div>
     <div class="card" style="margin-top:14px"><h3>Calories in vs target ${seg}</h3>${Charts.chart({ labels, bars: [{ name: 'Intake', color: '#f6c453', values: intake }], hline: { y: kt, color: '#ff4d5a', name: 'Target ' + kt }, unit: ' kcal', fmt: v => Math.round(v), h: 240, title: 'Calories in', emptyMsg: 'Log food to see your intake' })}</div>
     <div class="grid eq" style="margin-top:14px">
@@ -150,13 +187,13 @@
 
   // ================= BODY / WATCH =================
   function renderBody() {
-    const b = D.body[view] || {}, days = [...Array(14)].map((_, i) => P.addDays(view, -(13 - i))).filter(d => d >= P.START);
+    const b = D.body[view] || {}, days = rangeDays(foodRange);
     const series = f => days.map(d => (D.body[d] || {})[f] ?? null);
     const bfD = Object.keys(D.body).filter(d => D.body[d].bf).sort(), wsD = Object.keys(D.body).filter(d => D.body[d].waist).sort();
     const res = Object.keys(D.results).sort(), tts = res.filter(d => D.results[d].tt), tests = res.filter(d => D.results[d].pushups || D.results[d].situps);
     const fld = (k, label, step) => `<div><label>${label}</label><input type="number" inputmode="decimal" step="${step || 1}" value="${b[k] ?? ''}" data-change="body" data-k="${k}"></div>`;
     const lastBf = Metrics.lastVal(D, 'bf'), lastMu = Metrics.lastVal(D, 'muscle');
-    return `<div class="card hero"><h3>${nice(view)} <small>from your watch</small></h3><div class="rings">${ring((b.steps || 0) / 10000, '#ff4d5a', r0(b.steps || 0), 'Steps')}${ring((b.kcal || 0) / 800, '#f6c453', r0(b.kcal || 0), 'Active kcal')}${ring((b.exerciseMin || 0) / 60, '#3ddc97', r0(b.exerciseMin || 0), 'Exercise min')}${ring((b.sleepH || 0) / 8, '#a78bfa', b.sleepH ? f1(b.sleepH) + ' h' : '--', 'Sleep')}</div>
+    return `<div class="card hero"><h3>${nice(view)} <small>from your watch ${rangeSeg()}</small></h3><div class="rings">${ring((b.steps || 0) / 10000, '#ff4d5a', r0(b.steps || 0), 'Steps')}${ring((b.kcal || 0) / 800, '#f6c453', r0(b.kcal || 0), 'Active kcal')}${ring((b.exerciseMin || 0) / 60, '#3ddc97', r0(b.exerciseMin || 0), 'Exercise min')}${ring((b.sleepH || 0) / 8, '#a78bfa', b.sleepH ? f1(b.sleepH) + ' h' : '--', 'Sleep')}</div>
       <div class="tiles four" style="margin-top:14px">${tile('Body fat', lastBf ? lastBf.v + '%' : '--', lastBf ? shortNice(lastBf.date) : 'watch estimate')}${tile('Skeletal muscle', lastMu ? lastMu.v + ' kg' : '--', lastMu ? shortNice(lastMu.date) : '')}${tile('Stress today', b.stress != null ? Math.round(b.stress) : '--', 'Samsung score, lower is calmer')}${tile('Resting HR', b.rhr != null ? Math.round(b.rhr) : '--', 'bpm')}</div></div>
     <div class="grid eq" style="margin-top:14px">
       <div class="card"><h3>Import Samsung data</h3>
@@ -164,13 +201,14 @@
         <p style="margin:6px 0"><b>1. Samsung Health export (everything, including body composition and stress)</b></p>
         <p class="note" style="margin:0 0 8px">Samsung Health app, menu, Settings, Download personal data. Tick the data types and choose CSV. Open My Files, Downloads, Samsung Health, then pick the CSV files below (several at once is fine).</p>
         <input id="csvFiles" type="file" accept=".csv,text/csv" multiple data-change="csvfiles">
-        <p style="margin:14px 0 6px"><b>2. Automatic daily sync (Android)</b></p>
-        <p class="note" style="margin:0 0 8px">An app such as HealthExport writes Health Connect data (steps, calories, weight, body fat) to a Google Sheet each day. Publish the sheet to the web as CSV and paste the link in Plan and settings. Body composition and stress from Samsung do not pass through Health Connect, so use route 1 for those every week or two.</p>
-        <button class="btn gold" data-act="sync-csv">Sync from Google Sheet now</button></div>
+        <p style="margin:14px 0 6px"><b>2. Automatic sync from your phone (Android app)</b></p>
+        <p class="note" style="margin:0 0 8px">The Vidaamuyarchi Watch app on your phone sends steps, calories, sleep, heart rate and weight every hour. Sign in to Cloud sync under Plan and settings on this device and they appear here. Stress and full body composition still come from route 1.</p>
+        <button class="btn gold" data-act="sync-now">Sync now</button>
+        <details style="margin-top:10px"><summary class="note">Old route: Google Sheet CSV</summary><button class="btn alt" style="margin-top:8px" data-act="sync-csv">Sync from Google Sheet now</button></details></div>
       <div class="card"><h3>Enter by hand <small>${shortNice(view)}</small></h3><div class="fields">${fld('steps', 'Steps')}${fld('kcal', 'Active kcal')}${fld('totalKcal', 'Total kcal burned')}${fld('exerciseMin', 'Exercise min')}${fld('bf', 'Body fat %', 0.1)}${fld('muscle', 'Skeletal muscle kg', 0.1)}${fld('stress', 'Stress score')}${fld('sleepH', 'Sleep hours', 0.1)}${fld('sleepScore', 'Sleep score')}${fld('rhr', 'Resting HR')}${fld('waist', 'Waist cm', 0.5)}</div>
         <p class="note">Watch body fat is a rough estimate. Compare readings taken under the same conditions each week and trust the waist and mirror more.</p></div></div>
     <div class="grid eq" style="margin-top:14px">
-      <div class="card"><h3>Steps <small>14 days</small></h3>${Charts.chart({ labels: days, bars: [{ name: 'Steps', color: '#ff4d5a', values: series('steps') }], hline: { y: 10000, color: '#f6c453', name: '10,000 goal' }, fmt: v => Math.round(v), h: 220, half: true, title: 'Steps', emptyMsg: 'Import or enter steps' })}</div>
+      <div class="card"><h3>Steps <small>${foodRange} days</small></h3>${Charts.chart({ labels: days, bars: [{ name: 'Steps', color: '#ff4d5a', values: series('steps') }], hline: { y: 10000, color: '#f6c453', name: '10,000 goal' }, fmt: v => Math.round(v), h: 220, half: true, title: 'Steps', emptyMsg: 'Import or enter steps' })}</div>
       <div class="card"><h3>Sleep <small>hours</small></h3>${Charts.chart({ labels: days, bars: [{ name: 'Sleep', color: '#a78bfa', values: series('sleepH') }], hline: { y: 7.5, color: '#f6c453', name: '7.5 h target' }, unit: ' h', h: 220, half: true, title: 'Sleep', emptyMsg: 'Import or enter sleep' })}</div>
       <div class="card"><h3>Stress <small>Samsung score</small></h3>${Charts.chart({ labels: days, lines: [{ name: 'Stress', color: '#ff7a59', values: series('stress'), dots: true }], h: 220, half: true, title: 'Stress', emptyMsg: 'Import or enter stress' })}</div>
       <div class="card"><h3>Body fat % and waist</h3>${bfD.length || wsD.length ? (bfD.length ? Charts.chart({ labels: bfD, lines: [{ name: 'Body fat %', color: '#3ddc97', values: bfD.map(d => D.body[d].bf), dots: true }], unit: '%', h: 200, half: true, title: 'Body fat', xfmt: shortNice }) : '') + (wsD.length ? Charts.chart({ labels: wsD, lines: [{ name: 'Waist cm', color: '#55aaff', values: wsD.map(d => D.body[d].waist), dots: true }], unit: ' cm', h: 200, half: true, title: 'Waist', xfmt: shortNice }) : '') : '<div class="empty" style="height:140px">Add body fat or waist readings</div>'}</div></div>
@@ -182,7 +220,7 @@
   // ================= INSIGHTS =================
   function renderInsights() {
     const I = Metrics.insights(D, view), ad = I.adherence, bar = (l, v) => `<div style="margin:8px 0"><div class="row"><span class="note">${l}</span><b class="fix">${v == null ? '--' : v + '%'}</b></div><div class="pbar" style="margin:4px 0"><i style="width:${v || 0}%"></i></div></div>`;
-    const weeks = [...Array(8)].map((_, i) => P.addDays(P.mondayOf(view), -7 * (7 - i))).filter(w => w >= P.addDays(P.START, -6));
+    const nw = Math.max(4, Math.ceil(foodRange / 7)), weeks = [...Array(nw)].map((_, i) => P.addDays(P.mondayOf(view), -7 * (nw - 1 - i))).filter(w => w >= P.addDays(P.START, -6));
     const vol = weeks.map(w => { let v = 0; for (let k = 0; k < 7; k++) { const day = D.sets[P.addDays(w, k)] || {}; Object.values(day).forEach(arr => v += Progression.volume(arr)); } return Math.round(v); });
     const lifts = Progression.loggedLifts(D); if (!liftSel || !lifts.includes(liftSel)) liftSel = lifts[0] || null;
     const lh = liftSel ? Progression.liftHistory(D, liftSel) : [], ds = I.deficit;
@@ -192,7 +230,7 @@
     <div class="tiles four" style="margin-top:10px">${tile('Resting HR (7d)', I.rhr7 != null ? Math.round(I.rhr7) + ' bpm' : '--', 'trending down is good')}${tile('Resting burn (BMR)', r0(I.bmr), 'kcal/day at ' + f1(I.weight) + ' kg')}${tile('Avg deficit', ds.avgDeficit != null ? r0(ds.avgDeficit) : '--', 'kcal/day, last 14d', ds.avgDeficit > 0 ? 'good' : '')}${tile('Predicted loss', ds.perWeekKg != null ? f1(ds.perWeekKg) + ' kg/wk' : '--', 'from the deficit')}</div>
     <div class="grid eq" style="margin-top:14px">
       <div class="card"><h3>Adherence <small>last ${ad.days} days</small></h3>${bar('Workouts completed', ad.workout)}${bar('Water goal (3 L)', ad.water)}${bar('Food logged', ad.food)}${bar('Weigh-ins', ad.weigh)}</div>
-      <div class="card"><h3>Weekly training volume <small>kg lifted</small></h3>${Charts.chart({ labels: weeks, bars: [{ name: 'Volume', color: '#f6c453', values: vol }], unit: ' kg', fmt: v => Math.round(v), h: 220, half: true, title: 'Volume', xfmt: shortNice, emptyMsg: 'Log sets to see volume' })}</div></div>
+      <div class="card"><h3>Weekly training volume <small>kg lifted ${rangeSeg()}</small></h3>${Charts.chart({ labels: weeks, bars: [{ name: 'Volume', color: '#f6c453', values: vol }], unit: ' kg', fmt: v => Math.round(v), h: 220, half: true, title: 'Volume', xfmt: shortNice, emptyMsg: 'Log sets to see volume' })}</div></div>
     <div class="card" style="margin-top:14px"><h3>Lift progress ${lifts.length ? `<select id="liftSel" data-change="liftsel" style="width:auto;padding:6px 10px">${lifts.map(l => `<option ${l === liftSel ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}</h3>
       ${lh.length ? Charts.chart({ labels: lh.map(x => x.date), lines: [{ name: 'Top set kg', color: '#f6c453', values: lh.map(x => x.top), dots: true }, { name: 'Estimated 1RM', color: '#55aaff', values: lh.map(x => Math.round(x.e1rm * 10) / 10), dots: true }], unit: ' kg', h: 240, title: 'Lift progress', xfmt: shortNice }) : '<div class="empty" style="height:140px">Log weighted sets on Today and your lift progress appears here.</div>'}</div>
     <div class="card" style="margin-top:14px"><h3>Coach review <small>AI, uses your logged data</small></h3><button class="btn gold" data-act="coach" ${D.settings.geminiKey ? '' : 'disabled'}>Review my last 2 weeks</button>${D.settings.geminiKey ? '' : '<p class="note">Log in to unlock the API key first.</p>'}<div class="coach" id="coachOut" style="margin-top:10px">${esc(coachText)}</div></div>`;
@@ -212,7 +250,7 @@
     const dayCards = days.filter(d => d >= P.START).map(d => { const s = P.sessionFor(d); return `<div class="card"><h3>${s.dayName.slice(0, 3)} ${+d.slice(8)} <small>${esc(s.title)}</small></h3>${s.items.map(it => { if (it.type === 'w') { const sg = Progression.suggest(D, it, d); return `<div class="kv"><span>${esc(it.name)}</span><b>${it.sets} × ${it.reps}${sg.w != null ? ' @ ' + sg.w + ' kg' : ''}</b></div>`; } return `<div class="kv"><span>${esc(it.name)}</span><b>${it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps || '')}</b></div>`; }).join('')}</div>`; }).join('');
     const wrows = P.WEEKS.map(w => `<tr><td>${w[0]}</td><td>${w[1].slice(5)}</td><td>${esc(w[2])}</td><td><b>${f1(w[3])}</b></td></tr>`).join('');
     const S = D.settings;
-    return `<div class="card"><h3>Week of ${nice(mon)} <small>weights update from what you log</small></h3><div class="row"><button class="btn alt fix" data-act="wk" data-n="-7">&#8249;</button><div class="wk">${strip}</div><button class="btn alt fix" data-act="wk" data-n="7">&#8250;</button></div></div>
+    return `${calendar()}<div class="card" style="margin-top:14px"><h3>Week of ${shortNice(mon)} <small>weights update from what you log</small></h3><div class="wkbar"><button class="btn alt" data-act="wk" data-n="-7">&#8249;</button><div class="wk">${strip}</div><button class="btn alt" data-act="wk" data-n="7">&#8250;</button></div></div>
     <div class="grid eq" style="margin-top:14px">${dayCards}</div>
     <div class="grid eq" style="margin-top:14px">
       <div class="card"><h3>15-week plan</h3><table><tr><th></th><th>Mon</th><th>Focus</th><th>kg</th></tr>${wrows}</table><p class="note">Phase 3 (16 Mar to 31 May): same split, about 0.9 kg a week to about 71-72 kg by 30 Apr and 70 kg by mid-May.</p></div>
@@ -234,10 +272,12 @@
   function render() {
     const left = Math.max(0, P.diffDays(TODAY, P.GOAL)); $('#daysLeft').textContent = left; $('#daysLeft2').textContent = left;
     $('#goalBar').style.width = Math.max(0, Math.min(100, 100 * P.diffDays(P.START, TODAY) / P.diffDays(P.START, P.GOAL))) + '%';
-    $('#dateLabel').textContent = view === TODAY ? 'Today · ' + shortNice(view) : nice(view);
+    $('#dateLabel').textContent = view === TODAY ? 'Today · ' + nice(view) : nice(view) + ' · back to today';
+    $('#dateLabel').classList.toggle('away', view !== TODAY);
+    const gp = (() => { const l = Stats.latest(D.weights); return l ? Math.max(0, Math.min(100, 100 * (89.9 - l[1]) / (89.9 - 70))) : 0; })(); $('#goalW').style.width = gp + '%'; $('#goalPct').textContent = Math.round(gp) + '% to 70 kg';
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const y = window.scrollY;
-    $('#view').innerHTML = { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, plan: renderPlan }[tab]();
+    $('#view').innerHTML = kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, plan: renderPlan }[tab]();
     window.scrollTo(0, y);
   }
   const rowSet = el => { const r = el.closest('.srow'); return { w: r.querySelector('[data-k=w]'), r: r.querySelector('[data-k=r]') }; };
@@ -271,6 +311,7 @@
     'add-food'() { addFood(false); }, 'add-food-save'() { addFood(true); },
     'del-food'(el) { Store.removeFood(view, +el.dataset.i); render(); },
     meal(el) { const m = D.meals[+el.dataset.i]; Store.addFood(view, { ...m }); toast('Added ' + m.name); render(); },
+    pfood(el) { const f = PROTEIN_FOODS[+el.dataset.i]; Store.addFood(view, { name: f[0], kcal: f[2], protein: f[3] }); toast('Added ' + f[0] + ' · ' + f[3] + ' g protein'); render(); },
     range(el) { foodRange = +el.dataset.n; render(); },
     analyze() { analyzePhoto(); }, coach() { coach(); },
     'save-ai'(el) { Store.addFood(view, { name: $('#aName').value || 'Meal', kcal: +$('#aKcal').value || 0, protein: +$('#aPro').value || 0, g: el.dataset.g || '' }); photoData = null; toast('Saved'); render(); },
@@ -308,8 +349,6 @@
   $('#view').addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && act[el.dataset.act]) act[el.dataset.act](el); });
   $('#view').addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el && change[el.dataset.change]) change[el.dataset.change](el); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; window.scrollTo(0, 0); render(); } });
-  $('#prevDay').onclick = () => { view = P.addDays(view, -1); planWeek = null; render(); };
-  $('#nextDay').onclick = () => { view = P.addDays(view, 1); planWeek = null; render(); };
   $('#dateLabel').onclick = () => { view = TODAY; planWeek = null; render(); };
 
   // chart tooltips (hover on desktop, tap on iPad / phone)
@@ -353,7 +392,9 @@
   setInterval(() => { const t = sgToday(); if (t !== TODAY) { if (view === TODAY) view = t; TODAY = t; render(); } notifyTick(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCsv(false).then(render); });
   window.vmRefresh = render;
-  Sync.onStatus(st => { const m = document.getElementById('syncMsg'); if (m) m.textContent = st.text; });
+  const chips = () => { const st = Sync.status, t = Sync.user ? (st.text || 'Cloud sync on') : 'Not signed in'; document.querySelectorAll('.syncchip').forEach(c => { c.textContent = (Sync.user ? (st.ok ? '\u25CF ' : '\u25CB ') : '\u25CB ') + t; c.className = 'syncchip ' + (!Sync.user ? 'off' : st.ok ? 'ok' : 'bad'); }); };
+  Sync.onStatus(st => { const m = document.getElementById('syncMsg'); if (m) m.textContent = st.text; chips(); });
+  chips(); setInterval(chips, 5000);
   Sync.start();
   syncCsv(false).then(render); render(); notifyTick();
 })();
