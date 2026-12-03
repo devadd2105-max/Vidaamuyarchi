@@ -1,7 +1,7 @@
 /* Local-first data store (localStorage). Export/import JSON to move between devices. */
 const Store = (() => {
   const KEY = 'vidaamuyarchi.v1';
-  const empty = () => ({ weights: {}, water: {}, food: {}, done: {}, lifts: {}, sets: {}, notes: {}, body: {}, results: {}, meals: [], journal: {}, sessions: {}, milestones: {}, templates: {}, wdel: {}, settings: { notify: false, csvUrl: '', geminiKey: '' } });
+  const empty = () => ({ weights: {}, water: {}, food: {}, done: {}, lifts: {}, sets: {}, notes: {}, body: {}, results: {}, meals: [], journal: {}, sessions: {}, milestones: {}, templates: {}, moves: {}, wdel: {}, settings: { notify: false, csvUrl: '', geminiKey: '' } });
   let data;
   try { data = Object.assign(empty(), JSON.parse(localStorage.getItem(KEY) || '{}')); data.settings = Object.assign(empty().settings, data.settings); }
   catch (e) { data = empty(); }

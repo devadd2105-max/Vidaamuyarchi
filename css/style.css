@@ -261,3 +261,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .avatar.big{width:64px;height:64px;font-size:24px}
 label.chip{cursor:pointer;display:inline-flex;gap:6px;align-items:center}label.chip input{accent-color:#E2672B}label.chip.on{border-color:#E2672B}
 @media(min-width:980px){.top>.avatar{display:none}}
+/* v6: week board */
+.wboard{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wb{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid rgba(244,237,224,.1);border-radius:12px;background:rgba(255,255,255,.03);min-width:0}
+.wb[draggable]{cursor:grab}.wb.today{border-color:#E2672B}.wb.done{border-color:#7FB58A}.wb b{font-size:13px}.wb span{font-size:12px;line-height:1.25;color:#F4EDE0}.wb small{color:#9a9a9a;font-size:11px}.wb em{color:#F2A65A;font-style:normal}
+.wb select{width:100%;font-size:12px;padding:4px}.wb .mini{align-self:flex-start}
+@media(max-width:719px){.wboard{grid-template-columns:1fr}.wb{flex-direction:row;flex-wrap:wrap;align-items:center}.wb span{flex:1 1 100%}}

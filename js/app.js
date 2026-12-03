@@ -2,6 +2,16 @@
 (() => {
   'use strict';
   const D = Store.data, P = PLAN;
+  // session swaps (drag or "Swap with"): D.moves[date] = the date whose session runs on this day
+  (function () {
+    const orig = P.sessionFor;
+    P.sessionFor = function (d) {
+      const m = (D.moves || {})[d];
+      if (m && m !== d && m >= P.START && d >= P.START) { const o = orig(m), me = orig(d); return Object.assign({}, o, { date: d, dayName: me.dayName, moved: true }); }
+      return orig(d);
+    };
+    P.sessionFor.orig = orig;
+  })();
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sgToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore' }).format(new Date());
@@ -427,13 +437,27 @@
   }
 
   // ================= PLAN =================
+  function weekBoard() {
+    const mon = planWeek || P.mondayOf(view), days = [...Array(7)].map((_, i) => P.addDays(mon, i)), can = d => d >= TODAY && d >= P.START;
+    const cols = days.map(d => {
+      const s = P.sessionFor(d), st = dayState(d), mv = can(d);
+      const opts = days.filter(x => x !== d && can(x)).map(x => `<option value="${x}">${esc(P.sessionFor.orig(x).dayName.slice(0, 3))} ${+x.slice(8)}</option>`).join('');
+      return `<div class="wb ${st} ${d === TODAY ? 'today' : ''}" ${mv ? 'draggable="true"' : ''} data-d="${d}"><b>${esc(s.dayName.slice(0, 3))} ${+d.slice(8)}${s.moved ? ' <em title="Swapped from its usual day">&#8646;</em>' : ''}</b><span>${esc(s.title)}</span><small>${esc(s.time)}</small>${mv && opts ? `<select aria-label="Swap session on ${esc(nice(d))}" data-change="swap" data-d="${d}"><option value="">Swap with...</option>${opts}</select>` : ''}<button class="mini" data-act="goto" data-d="${d}">Open day</button></div>`;
+    }).join('');
+    const anyMoved = days.some(d => (D.moves || {})[d] && D.moves[d] !== d);
+    return `<div class="card"><h3>Week board <small>${shortNice(days[0])} to ${shortNice(days[6])} · drag a day onto another, or use Swap</small></h3><div class="wboard">${cols}</div><div class="row" style="margin-top:10px"><button class="btn alt" data-act="wk" data-n="-7">Previous week</button><button class="btn alt" data-act="wk" data-n="7">Next week</button>${anyMoved ? '<button class="btn alt" data-act="swap-reset">Reset swaps this week</button>' : ''}</div><p class="note">Only today and future days can be swapped, so logged history never changes. Your Google Calendar events are not moved by this.</p></div>`;
+  }
+  function swapDays(x, y) {
+    if (!x || !y || x === y || x < TODAY || y < TODAY || x < P.START || y < P.START) return;
+    D.moves = D.moves || {}; const a = D.moves[x] || x, b = D.moves[y] || y; D.moves[x] = b; D.moves[y] = a; Store.save(); toast('Swapped ' + shortNice(x) + ' and ' + shortNice(y)); render();
+  }
   function renderPlan() {
     const mon = planWeek || P.mondayOf(view), days = [...Array(7)].map((_, i) => P.addDays(mon, i));
     const strip = days.map(d => { const s = P.sessionFor(d), ok = Stats.sessionComplete(D, d); return `<button data-act="goto" data-d="${d}" class="${d === view ? 'on' : ''}">${s.dayName.slice(0, 3)}<br>${+d.slice(8)}<span class="dot">${d < P.START ? '' : ok ? '&#9989;' : s.type === 'rest' ? '&#128564;' : s.type === 'test' ? '&#127937;' : '&#9899;'}</span></button>`; }).join('');
     const dayCards = days.filter(d => d >= P.START).map(d => { const s = P.sessionFor(d); return `<div class="card"><h3>${s.dayName.slice(0, 3)} ${+d.slice(8)} <small>${esc(s.title)}</small></h3>${s.items.map(it => { if (it.type === 'w') { const sg = Progression.suggest(D, it, d); return `<div class="kv"><span>${esc(it.name)}</span><b>${it.sets} × ${it.reps}${sg.w != null ? ' @ ' + sg.w + ' kg' : ''}</b></div>`; } return `<div class="kv"><span>${esc(it.name)}</span><b>${it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps || '')}</b></div>`; }).join('')}</div>`; }).join('');
     const wrows = P.WEEKS.map(w => `<tr><td>${w[0]}</td><td>${w[1].slice(5)}</td><td>${esc(w[2])}</td><td><b>${f1(w[3])}</b></td></tr>`).join('');
     const S = D.settings;
-    return `${calendar()}<div class="card" style="margin-top:14px"><h3>Week of ${shortNice(mon)} <small>weights update from what you log</small></h3><div class="wkbar"><button class="btn alt" data-act="wk" data-n="-7">&#8249;</button><div class="wk">${strip}</div><button class="btn alt" data-act="wk" data-n="7">&#8250;</button></div></div>
+    return `${weekBoard()}<div style="height:14px"></div>${calendar()}<div class="card" style="margin-top:14px"><h3>Week of ${shortNice(mon)} <small>weights update from what you log</small></h3><div class="wkbar"><button class="btn alt" data-act="wk" data-n="-7">&#8249;</button><div class="wk">${strip}</div><button class="btn alt" data-act="wk" data-n="7">&#8250;</button></div></div>
     <div class="grid eq" style="margin-top:14px">${dayCards}</div>
     <div class="grid eq" style="margin-top:14px">
       <div class="card"><h3>15-week plan</h3><table><tr><th></th><th>Mon</th><th>Focus</th><th>kg</th></tr>${wrows}</table><p class="note">Phase 3 (16 Mar to 31 May): same split, about 0.9 kg a week to about 71-72 kg by 30 Apr and 70 kg by mid-May.</p></div>
@@ -514,6 +538,11 @@
     },
     async 'x-del'(el) { if (await ask('Remove ' + el.dataset.n + ' from this day?', 'Remove')) { Store.clearSets(view, el.dataset.n); render(); } },
     qa(el) { tab = el.dataset.to; window.scrollTo(0, 0); render(); },
+    'swap-reset'() {
+      const mon = planWeek || P.mondayOf(view); D.moves = D.moves || {};
+      for (let i = 0; i < 7; i++) { const d = P.addDays(mon, i); if (d >= TODAY && D.moves[d]) D.moves[d] = d; }
+      Store.save(); render();
+    },
     'photo-del'() { D.settings.photo = ''; Store.save(); toast('Photo removed'); render(); },
     'tpl-save'() {
       const name = $('#tName').value.trim(), lines = $('#tLines').value.split('\n').map(x => x.trim()).filter(Boolean);
@@ -584,6 +613,7 @@
     res(el) { Store.setResult(view, { [el.dataset.k]: el.dataset.k === 'tt' ? el.value : +el.value || undefined }); toast('Saved'); },
     body(el) { Store.setBody(view, { [el.dataset.k]: el.value === '' ? null : +el.value }); toast('Saved'); render(); },
     photo(el) { loadPhoto(el.files[0]); },
+    swap(el) { swapDays(el.dataset.d, el.value); },
     hidek(el) { D.settings.hide = Object.assign({}, D.settings.hide, { [el.dataset.k]: !el.checked }); Store.save(); render(); },
     photo(el) {
       const f = el.files && el.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return toast('Pick an image');
@@ -600,6 +630,10 @@
     }
   };
   $('#view').addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && act[el.dataset.act]) act[el.dataset.act](el); });
+  let dragD = null;
+  $('#view').addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.wb[draggable]'); if (c) { dragD = c.dataset.d; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragD); } catch (x) {} } });
+  $('#view').addEventListener('dragover', e => { const c = e.target.closest && e.target.closest('.wb[draggable]'); if (c && dragD) e.preventDefault(); });
+  $('#view').addEventListener('drop', e => { const c = e.target.closest && e.target.closest('.wb[draggable]'); if (c && dragD) { e.preventDefault(); const f = dragD; dragD = null; swapDays(f, c.dataset.d); } });
   $('#view').addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el && change[el.dataset.change]) change[el.dataset.change](el); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; window.scrollTo(0, 0); render(); } });
   $('#dateLabel').onclick = () => { view = TODAY; planWeek = null; render(); };
