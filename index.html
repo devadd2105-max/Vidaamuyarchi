@@ -11,14 +11,15 @@
 <title>Vidaamuyarchi | விடாமுயற்சி</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+Tamil:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand"><span class="ta">விடாமுயற்சி</span><span class="en">VIDAAMUYARCHI</span></div>
+    <div class="brandrow"><span class="avatar"></span><div class="brand"><span class="ta">விடாமுயற்சி</span><img class="wm" src="icons/logo.png" alt="Vidaamuyarchi" width="190" height="24"></div></div>
     <div class="countdown"><b id="daysLeft2">--</b><small>days to 15 March 2027</small><div class="bar"><i id="goalBar"></i></div></div>
     <div class="goalbox"><div class="gl"><span>Goal 70 kg</span><b id="goalPct">0%</b></div><div class="bar"><i id="goalW"></i></div></div>
     <nav class="sidenav" id="sidenav">
@@ -34,7 +35,7 @@
   </aside>
   <div class="content">
     <header class="top">
-      <div class="brand mob"><span class="ta">விடாமுயற்சி</span><span class="en">VIDAAMUYARCHI</span></div>
+      <span class="avatar"></span><div class="brand mob"><span class="ta">விடாமுயற்சி</span><img class="wm" src="icons/logo.png" alt="Vidaamuyarchi" width="190" height="24"></div>
       <div class="datebar">
         <button id="dateLabel" class="datelabel">Today</button>
         <span class="syncchip off">Not signed in</span>
@@ -55,7 +56,7 @@
 </nav>
 <div id="login" class="login" hidden>
   <form id="loginForm" autocomplete="on">
-    <div class="ta">விடாமுயற்சி</div><div class="en">VIDAAMUYARCHI</div>
+    <div class="ta">விடாமுயற்சி</div><img class="wm" src="icons/logo.png" alt="Vidaamuyarchi" width="230" height="29">
     <input id="lUser" name="username" autocomplete="username" placeholder="Username" autocapitalize="none" required>
     <input id="lPass" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
     <button class="btn" id="lBtn" type="submit">Unlock</button>
@@ -64,18 +65,18 @@
 </div>
 <div id="tip" class="tip" hidden></div>
 <div id="toast" class="toast"></div>
-<script src="js/plan.js?v=15"></script>
-<script src="js/store.js?v=15"></script>
-<script src="js/stats.js?v=15"></script>
-<script src="js/progression.js?v=15"></script>
-<script src="js/metrics.js?v=15"></script>
-<script src="js/watch.js?v=15"></script>
-<script src="js/charts.js?v=15"></script>
-<script src="js/auth.js?v=15"></script>
-<script src="js/vault.js?v=15"></script>
-<script src="js/login.js?v=15"></script>
-<script src="js/sync.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/plan.js?v=16"></script>
+<script src="js/store.js?v=16"></script>
+<script src="js/stats.js?v=16"></script>
+<script src="js/progression.js?v=16"></script>
+<script src="js/metrics.js?v=16"></script>
+<script src="js/watch.js?v=16"></script>
+<script src="js/charts.js?v=16"></script>
+<script src="js/auth.js?v=16"></script>
+<script src="js/vault.js?v=16"></script>
+<script src="js/login.js?v=16"></script>
+<script src="js/sync.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 <script>if('serviceWorker' in navigator){let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r)return;r=true;location.reload()})}</script>
 </body>
 </html>

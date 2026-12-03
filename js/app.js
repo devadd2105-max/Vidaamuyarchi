@@ -31,10 +31,18 @@
   const rangeDays = n => [...Array(n)].map((_, i) => P.addDays(TODAY, -(n - 1 - i))).filter(d => d >= P.START);
   const dayState = d => { const s = P.sessionFor(d); if (d < P.START) return 'pre'; if (Stats.sessionComplete(D, d)) return 'done'; if (s.type === 'rest') return d === TODAY ? 'today' : 'rest'; if (d === TODAY) return 'today'; return d < TODAY ? 'missed' : 'plan'; };
   const STATE_ICON = { done: '&#10003;', missed: '&times;', rest: '&#9790;', today: '&#9679;', plan: '', pre: '' };
+  const KPI_NAMES = { c1: 'Steps today', c2: 'Active kcal', c3: 'Resting HR', c4: 'Sleep', c5: 'Workout streak', c6: 'Lost so far' };
+  function paintAvatar() {
+    const ph = D.settings && D.settings.photo, ini = (myName() || 'D').trim().charAt(0).toUpperCase();
+    document.querySelectorAll('.avatar').forEach(el => { el.style.backgroundImage = ph ? 'url(' + ph + ')' : ''; el.textContent = ph ? '' : ini; });
+  }
   function kpiStrip() {
     const b = D.body[TODAY] || {}, st = Stats.streaks(D, TODAY), l = Stats.latest(D.weights), rh = b.rhr != null ? { v: b.rhr } : Metrics.lastVal(D, 'rhr'), sl = b.sleepH != null ? { v: b.sleepH } : Metrics.lastVal(D, 'sleepH');
     const lost = l ? 89.9 - l[1] : 0, k = (cls, label, val, sub, pct) => `<div class="kpi ${cls}"><small>${label}</small><b>${val}</b><span>${sub}</span><i style="width:${Math.round(Math.max(0, Math.min(1, pct || 0)) * 100)}%"></i></div>`;
-    return `<div class="kpis">${k('c1', 'Steps today', r0(b.steps || 0), 'goal ' + r0(stepGoal()), (b.steps || 0) / stepGoal())}${k('c2', 'Active kcal', b.kcal != null ? r0(b.kcal) : '--', 'watch', (b.kcal || 0) / 800)}${k('c3', 'Resting HR', rh ? Math.round(rh.v) : '--', 'bpm', rh ? 0.6 : 0)}${k('c4', 'Sleep', sl ? f1(sl.v) + ' h' : '--', 'target 7.5 h', sl ? sl.v / 7.5 : 0)}${k('c5', 'Workout streak', st.workout + ' &#128293;', 'never miss twice', Math.min(1, st.workout / 14))}${k('c6', 'Lost so far', f1(lost) + ' kg', 'goal 70 kg', lost / (89.9 - 70))}</div>`;
+    const hide = (D.settings && D.settings.hide) || {};
+    const all = [['c1', 'Steps today', r0(b.steps || 0), 'goal ' + r0(stepGoal()), (b.steps || 0) / stepGoal()], ['c2', 'Active kcal', b.kcal != null ? r0(b.kcal) : '--', 'watch', (b.kcal || 0) / 800], ['c3', 'Resting HR', rh ? Math.round(rh.v) : '--', 'bpm', rh ? 0.6 : 0], ['c4', 'Sleep', sl ? f1(sl.v) + ' h' : '--', 'target 7.5 h', sl ? sl.v / 7.5 : 0], ['c5', 'Workout streak', st.workout + ' &#128293;', 'never miss twice', Math.min(1, st.workout / 14)], ['c6', 'Lost so far', f1(lost) + ' kg', 'goal ' + f1(goalKg()) + ' kg', lost / (89.9 - goalKg())]];
+    const shown = all.filter(x => !hide[x[0]]); if (!shown.length) return '';
+    return `<div class="kpis">${shown.map(x => k(...x)).join('')}</div>`;
   }
   function calendar() {
     const mon = P.addDays(P.mondayOf(TODAY), -35), days = [...Array(49)].map((_, i) => P.addDays(mon, i)), st = Stats.streaks(D, TODAY);
@@ -233,7 +241,7 @@
   }
   function personalCard() {
     const S = D.settings;
-    return `<div class="card"><h3>Personal <small>shown across the app</small></h3><div class="fields"><div><label for="pName">Display name</label><input id="pName" maxlength="40" value="${esc(S.name || '')}" placeholder="Devadarshan"></div><div><label for="pGoal">Goal weight (kg)</label><input id="pGoal" type="number" inputmode="decimal" min="40" max="88" step="0.5" value="${goalKg()}"></div><div><label for="pSteps">Daily steps goal</label><input id="pSteps" type="number" inputmode="numeric" min="1000" max="50000" step="500" value="${stepGoal()}"></div></div><button class="btn alt" style="margin-top:10px" data-act="save-person">Save personal settings</button></div>`;
+    return `<div class="card"><h3>Personal <small>shown across the app</small></h3><div class="fields"><div><label for="pName">Display name</label><input id="pName" maxlength="40" value="${esc(S.name || '')}" placeholder="Devadarshan"></div><div><label for="pGoal">Goal weight (kg)</label><input id="pGoal" type="number" inputmode="decimal" min="40" max="88" step="0.5" value="${goalKg()}"></div><div><label for="pSteps">Daily steps goal</label><input id="pSteps" type="number" inputmode="numeric" min="1000" max="50000" step="500" value="${stepGoal()}"></div></div><button class="btn alt" style="margin-top:10px" data-act="save-person">Save personal settings</button><div class="row" style="margin-top:14px;align-items:center"><span class="avatar big"></span><div style="flex:1"><label for="pPhoto">Profile photo</label><input id="pPhoto" type="file" accept="image/*" data-change="photo"></div>${S.photo ? '<button class="btn alt" data-act="photo-del">Remove</button>' : ''}</div><h3 style="margin-top:16px">Dashboard metrics <small>untick to hide</small></h3><div class="chips">${Object.keys(KPI_NAMES).map(k => `<label class="chip ${(S.hide || {})[k] ? '' : 'on'}"><input type="checkbox" data-change="hidek" data-k="${k}" ${(S.hide || {})[k] ? '' : 'checked'}> ${KPI_NAMES[k]}</label>`).join('')}</div></div>`;
   }
 
   // ================= WORKOUT =================
@@ -252,6 +260,7 @@
     const R = 44, C = 2 * Math.PI * R, pct = Math.round(prog * 100);
     const planned = new Set(s.items.map(i => i.name)), extra = Object.keys(D.sets[view] || {}).filter(n => !planned.has(n) && (D.sets[view][n] || []).length);
     const extraRows = extra.map(n => { const a = D.sets[view][n].filter(x => x.d); return `<div class="item"><div class="nm"><b>${esc(n)}</b><small>${a.length} sets · ${a.map(x => (x.w ? x.w + ' kg × ' : '') + x.r).join(', ')}</small></div><button class="mini" data-act="x-del" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">Remove</button></div>`; }).join('');
+    const tplRows = Object.values(D.templates || {}).filter(t => !t.del && t.exs).map(t => `<div class="item"><div class="nm"><b>${esc(t.name)}</b><small>${t.exs.map(x => esc(x.name) + ' ' + x.sets + '\u00d7' + x.reps + (x.w ? ' @' + x.w : '')).join(' · ')}</small></div><button class="btn alt" data-act="tpl-use" data-id="${esc(t.id)}">Add to ${esc(shortNice(view))}</button><button class="mini" data-act="tpl-del" data-id="${esc(t.id)}" aria-label="Delete workout">&times;</button></div>`).join('');
     const known = [...new Set([...library().map(x => x.name), ...Progression.loggedLifts(D)])];
     // week summary
     const mon = P.mondayOf(view); let wDone = 0, wPlan = 0, wSets = 0, wVol = 0;
@@ -273,6 +282,9 @@
         <input id="xName" list="xList" aria-label="Exercise name" placeholder="Exercise name" maxlength="60"><datalist id="xList">${known.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
         <div class="fields" style="margin-top:8px"><div><label for="xW">Weight (kg)</label><input id="xW" type="number" inputmode="decimal" step="0.5" min="0" max="500"></div><div><label for="xR">Reps</label><input id="xR" type="number" inputmode="numeric" min="1" max="200"></div><div><label for="xS">Sets</label><input id="xS" type="number" inputmode="numeric" min="1" max="20" value="3"></div></div>
         <button class="btn" style="margin-top:10px" data-act="x-add">Add to today</button>${extraRows ? '<div style="margin-top:10px">' + extraRows + '</div>' : ''}</div>
+      <div class="card"><h3>My workouts <small>build your own</small></h3>${tplRows || '<div class="note">No saved workouts yet.</div>'}
+        <input id="tName" aria-label="Workout name" placeholder="Workout name, e.g. Arm day" maxlength="50" style="margin-top:10px"><textarea id="tLines" aria-label="Exercises" placeholder="One exercise per line:&#10;Dumbbell curl 3x12 @10&#10;Push-ups 3x15" rows="4" style="margin-top:8px;font-family:inherit;font-size:14px"></textarea>
+        <button class="btn" style="margin-top:8px" data-act="tpl-save">Save workout</button></div>
     </div><div class="col">
       <div class="card"><h3>Rest timer <small id="restLbl">${restEnd > Date.now() ? '' : 'tap to start'}</small></h3><div class="rest" id="restClock">${restEnd > Date.now() ? Math.ceil((restEnd - Date.now()) / 1000) + 's' : '--'}</div><div class="chips" style="justify-content:center;margin-top:8px">${[30, 60, 90, 120, 180].map(n => `<button class="chip" data-act="rest" data-n="${n}">${n < 60 ? n + 's' : n / 60 + ' min'}</button>`).join('')}<button class="chip" data-act="rest" data-n="0">Stop</button></div><p class="note" style="margin:8px 0 0">Between sets: about 60-90 s for most lifts, 2-3 min for the heaviest.</p></div>
       <div class="card"><h3>Recent sessions</h3>${histRows || '<div class="empty" style="height:90px;text-align:center;padding:10px">Completed sessions show up here with sets, volume and time.</div>'}</div>
@@ -448,6 +460,7 @@
     const gp = (() => { const l = Stats.latest(D.weights); return l ? Math.max(0, Math.min(100, 100 * (89.9 - l[1]) / (89.9 - goalKg()))) : 0; })(); $('#goalW').style.width = gp + '%'; $('#goalPct').textContent = Math.round(gp) + '% to 70 kg';
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const y = window.scrollY;
+    paintAvatar();
     $('#view').innerHTML = syncBanner() + (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, workout: renderWorkout, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
     window.scrollTo(0, y);
     const ym = $('#ymap'); if (ym) { const tw = ym.querySelector('.today'); if (tw) ym.scrollLeft = Math.max(0, tw.offsetLeft - 120); }
@@ -501,6 +514,23 @@
     },
     async 'x-del'(el) { if (await ask('Remove ' + el.dataset.n + ' from this day?', 'Remove')) { Store.clearSets(view, el.dataset.n); render(); } },
     qa(el) { tab = el.dataset.to; window.scrollTo(0, 0); render(); },
+    'photo-del'() { D.settings.photo = ''; Store.save(); toast('Photo removed'); render(); },
+    'tpl-save'() {
+      const name = $('#tName').value.trim(), lines = $('#tLines').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!name) return toast('Name the workout'); if (!lines.length) return toast('Add at least one exercise');
+      const exs = [];
+      for (const ln of lines) {
+        const m = /^(.+?)\s+(\d{1,2})\s*[x\u00d7]\s*(\d{1,3})(?:\s*@\s*(\d{1,3}(?:\.\d+)?))?\s*(?:kg)?$/i.exec(ln);
+        if (!m) return toast('Use: Exercise 3x10 @20  (weight optional). Check: ' + ln.slice(0, 30));
+        exs.push({ name: m[1].trim().slice(0, 60), sets: +m[2], reps: +m[3], w: m[4] ? +m[4] : null });
+      }
+      Store.putTemplate({ id: uid(), name: name.slice(0, 50), exs }); toast('Workout saved'); render();
+    },
+    'tpl-use'(el) {
+      const t = (D.templates || {})[el.dataset.id]; if (!t || t.del) return;
+      t.exs.forEach(x => Store.fillSets(view, x.name, x.sets, x.w || null, x.reps)); toast('Added ' + t.name + ' to ' + shortNice(view)); render();
+    },
+    async 'tpl-del'(el) { if (await ask('Delete this saved workout?')) { Store.delTemplate(el.dataset.id); render(); } },
     'save-person'() {
       const g = parseFloat($('#pGoal').value), st = parseInt($('#pSteps').value, 10);
       if (!(g >= 40 && g < 89)) return toast('Goal weight must be between 40 and 88 kg');
@@ -554,6 +584,13 @@
     res(el) { Store.setResult(view, { [el.dataset.k]: el.dataset.k === 'tt' ? el.value : +el.value || undefined }); toast('Saved'); },
     body(el) { Store.setBody(view, { [el.dataset.k]: el.value === '' ? null : +el.value }); toast('Saved'); render(); },
     photo(el) { loadPhoto(el.files[0]); },
+    hidek(el) { D.settings.hide = Object.assign({}, D.settings.hide, { [el.dataset.k]: !el.checked }); Store.save(); render(); },
+    photo(el) {
+      const f = el.files && el.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return toast('Pick an image');
+      const img = new Image(), u = URL.createObjectURL(f);
+      img.onload = () => { const c = document.createElement('canvas'), n = 160, sc = Math.max(n / img.width, n / img.height); c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(img, (n - img.width * sc) / 2, (n - img.height * sc) / 2, img.width * sc, img.height * sc); URL.revokeObjectURL(u); D.settings.photo = c.toDataURL('image/jpeg', 0.8); Store.save(); toast('Photo saved'); render(); };
+      img.onerror = () => toast('Could not read that image'); img.src = u;
+    },
     libq(el) { libQ = el.value; render(); }, aq(el) { aq = el.value; render(); },
     liftsel(el) { liftSel = el.value; render(); },
     async csvfiles(el) {
