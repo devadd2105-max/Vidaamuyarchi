@@ -49,6 +49,19 @@
   }
   const MANTRA = `<div class="mantra"><div class="mq">&ldquo;</div><p class="mta" lang="ta">இந்த உலகமே உன்னை எதிர்த்தாலும்... எல்லா சூழ்நிலையும் உனக்கு எதிராக மாறினாலும்... நீ தோத்துட்ட, தோத்துட்டன்னு உன் முன்னாடி நின்னு பல குரல் அலறினாலும்... நீயா ஒத்துக்குற வரைக்கும், எவனாலும், எங்கேயும், எப்போதும் உன்னை ஜெயிக்க முடியாது.</p><p class="men">Never ever give up.</p><div class="mby">&mdash; Ajith Kumar</div></div>`;
   const greeting = () => { const h = sgNow().h; return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+  const BUILD = '2026-12-03.5';
+  function syncBanner() {
+    if (Sync.user) return '';
+    return `<form class="card syncban" data-form="sync-banner" autocomplete="on"><h3>Cloud sync is OFF on this device <small>build ${BUILD}</small></h3><p class="note" style="margin:0 0 10px">Your phone, iPad and laptop only show the same data once each one is signed in here. Use the same email and password everywhere.</p><div class="row"><input id="bEmail" type="email" name="email" autocomplete="username" aria-label="Cloud sync email" placeholder="Email" value="devadd2105@gmail.com"><input id="bPass" type="password" name="password" autocomplete="current-password" aria-label="Cloud sync password" placeholder="Password"></div><div class="row" style="margin-top:10px"><button class="btn" type="submit">Turn on sync</button></div><p id="bMsg" class="note" style="margin:8px 0 0"></p></form>`;
+  }
+  document.addEventListener('submit', async e => {
+    if (!e.target.matches('[data-form="sync-banner"]')) return; e.preventDefault();
+    const m = $('#bMsg'), em = $('#bEmail').value.trim(), pw = $('#bPass').value;
+    if (!em || !pw) { m.textContent = 'Enter your email and password.'; return; }
+    m.textContent = 'Signing in...';
+    try { await Sync.signIn(em, pw); m.textContent = 'Syncing...'; await Sync.sync(); toast('Cloud sync is on'); render(); }
+    catch (err) { m.textContent = 'Could not sign in: ' + err.message + '. Use the email and password you made for Cloud sync (not the unlock password).'; }
+  });
   function briefing() {
     const sess = P.sessionFor(view), dn = D.done[view] || {}, ft = Stats.foodTotals(D.food, view), b = D.body[view] || {}, water = D.water[view] || 0;
     const prog = Stats.sessionProgress(D, view), kt = kcalTarget();
@@ -377,7 +390,7 @@
     const gp = (() => { const l = Stats.latest(D.weights); return l ? Math.max(0, Math.min(100, 100 * (89.9 - l[1]) / (89.9 - goalKg()))) : 0; })(); $('#goalW').style.width = gp + '%'; $('#goalPct').textContent = Math.round(gp) + '% to 70 kg';
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const y = window.scrollY;
-    $('#view').innerHTML = (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, journal: renderJournal, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
+    $('#view').innerHTML = syncBanner() + (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, journal: renderJournal, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
     window.scrollTo(0, y);
     const ym = $('#ymap'); if (ym) { const tw = ym.querySelector('.today'); if (tw) ym.scrollLeft = Math.max(0, tw.offsetLeft - 120); }
   }
@@ -522,6 +535,7 @@
   window.vmRefresh = render;
   const chips = () => { const st = Sync.status, t = Sync.user ? (st.text || 'Cloud sync on') : 'Not signed in'; document.querySelectorAll('.syncchip').forEach(c => { c.textContent = (Sync.user ? (st.ok ? '\u25CF ' : '\u25CB ') : '\u25CB ') + t; c.className = 'syncchip ' + (!Sync.user ? 'off' : st.ok ? 'ok' : 'bad'); }); };
   Sync.onStatus(st => { const m = document.getElementById('syncMsg'); if (m) m.textContent = st.text; chips(); });
+  document.addEventListener('click', async e => { const c = e.target.closest('.syncchip'); if (!c) return; if (!Sync.user) { tab = 'today'; window.scrollTo(0, 0); render(); return; } toast('Syncing...'); await Sync.sync(); render(); });
   chips(); setInterval(chips, 5000);
   Sync.start();
   syncCsv(false).then(render); render(); notifyTick();

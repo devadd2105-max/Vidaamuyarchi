@@ -241,3 +241,5 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .tabs button{font-size:9.5px;padding-left:0;padding-right:0}
 :root{color-scheme:dark}
 @media(max-width:560px){.mantra{padding:16px 16px 14px}.mta{font-size:13.5px;line-height:1.65;margin-bottom:8px}.men{font-size:24px}.mantra .mq{font-size:96px;top:-18px}}
+
+.syncban{border-color:rgba(226,103,43,.6);background:linear-gradient(135deg,rgba(226,103,43,.18),rgba(244,237,224,.03));margin-bottom:14px}.syncchip{cursor:pointer}

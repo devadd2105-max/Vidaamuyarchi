@@ -76,5 +76,6 @@
 <script src="js/login.js"></script>
 <script src="js/sync.js"></script>
 <script src="js/app.js"></script>
+<script>if('serviceWorker' in navigator){let r=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r)return;r=true;location.reload()})}</script>
 </body>
 </html>
