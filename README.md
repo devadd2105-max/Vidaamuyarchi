@@ -33,13 +33,14 @@ One installable web app (PWA) for Windows, iPad and Android, with the same data 
 - Health Sync to Google Sheets for Samsung watch data
 
 ## Status
-Built and live. All three phases are in the app.
+v2 is live. Highlights:
 
-- **Today:** session checklist with lift weights, rings, quick weight/water log, streaks, results entry on test days
-- **Weight:** chart with daily, 7-day average and target curve, pace, projected 70 kg date, weekly report
-- **Food:** typed meals, saved meals, photo + grams calorie estimate (Gemini)
-- **Body:** watch data (Google Sheet CSV sync or manual), body fat, waist, time trials and push-up/sit-up tests
-- **Plan:** week view, 15-week table, settings, backup/restore
+- **Per-set workout logging:** every exercise shows the target (sets x reps @ kg). Log each set's real weight and reps, add or remove sets, tick each set or the whole exercise.
+- **Smart progression:** targets update from what you actually lifted (double progression: hit the top reps on every set, then the weight goes up; two tough sessions in a row, it eases off). Every target shows its reason.
+- **Calories:** intake vs target, calories burned (resting + active) and calorie deficit charts, with predicted fat loss compared to the scale.
+- **Samsung watch data:** import the Samsung Health export CSVs (steps, calories, body composition, stress, sleep, exercise) or sync a published Google Sheet.
+- **Insights:** BMI, waist-to-height, body fat and lean mass, adherence, consistency score, weekly volume, lift progress and an optional AI coach review.
+- **Layout:** sidebar on Windows and iPad landscape, two columns on iPad portrait, bottom tabs on phones.
 
 ## Run and test
 Static site, no build step. Open `index.html` through any web server, e.g. `python3 -m http.server`.
