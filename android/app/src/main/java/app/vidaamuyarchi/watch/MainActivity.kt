@@ -47,7 +47,18 @@ class MainActivity : AppCompatActivity() {
         root.addView(TextView(this).apply { text = "\nStress is not available through Health Connect or Samsung's SDK. Use the screenshot import or the weekly data download on the website for stress."; textSize = 12f })
         setContentView(ScrollView(this).apply { addView(root) })
         refreshSignIn()
-        if (Supabase.signedIn(this)) SyncWorker.schedule(this)
+        if (Supabase.signedIn(this)) { SyncWorker.schedule(this); startLive() }
+    }
+
+    private fun startLive() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+        LiveSyncService.start(this)
+        try {
+            val pm = getSystemService(android.os.PowerManager::class.java)
+            if (!pm.isIgnoringBatteryOptimizations(packageName))
+                startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (e: Exception) { }
     }
 
     private fun refreshSignIn() {
@@ -62,7 +73,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) { Supabase.signIn(this@MainActivity, email.text.toString().trim(), pass.text.toString()) }
-                SyncWorker.schedule(this@MainActivity); status.text = "Signed in. Now allow Health Connect access, then sync."
+                SyncWorker.schedule(this@MainActivity); startLive(); status.text = "Signed in. Now allow Health Connect access, then sync."
             } catch (e: Exception) { status.text = e.message }
             refreshSignIn()
         }

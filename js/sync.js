@@ -91,13 +91,26 @@ const Sync = (() => {
     } catch (e) { say(navigator.onLine ? 'Sync problem: ' + e.message : 'Offline. Changes are kept on this device and will sync later.', false); }
     busy = false;
   }
+  /* Light, watch-only refresh: 3 most recent days, no push. Runs every 15 s while the page is visible. */
+  let liveBusy = false;
+  async function live() {
+    if (liveBusy || busy || !get() || document.hidden) return; liveBusy = true;
+    try {
+      const s = await session(); if (!s) return;
+      const r = await fetch(URL_ + '/rest/v1/watch_days?select=day,metrics&user_id=eq.' + s.uid + '&order=day.desc&limit=3', { headers: H(s.access_token), cache: 'no-store' });
+      if (r.ok && applyWatch(await r.json())) { if (window.vmRefresh) window.vmRefresh(); say('Live ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })); }
+    } catch (e) { /* next tick */ }
+    liveBusy = false;
+  }
   const schedule = () => { clearTimeout(timer); timer = setTimeout(sync, 2500); };
   function start() {
     if (typeof Store === 'undefined') return;
     Store.onSave(() => { if (get()) schedule(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && get()) sync(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && get()) { live(); sync(); } });
     window.addEventListener('online', () => { if (get()) sync(); });
-    setInterval(() => { if (get() && !document.hidden) sync(); }, 120000);
+    setInterval(live, 15000);
+    setInterval(() => { if (get() && !document.hidden) sync(); }, 60000);
+    window.addEventListener('focus', live);
     if (get()) sync();
   }
   return { merge, strip, applyWatch, signIn, signUp, signOut, session, sync, start, onStatus: f => listeners.push(f), get status() { return status; }, get user() { const s = get(); return s && s.email; } };
