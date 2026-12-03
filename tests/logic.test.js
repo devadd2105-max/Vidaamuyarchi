@@ -94,3 +94,14 @@ const Pr = require('../js/progression.js'), Wt = require('../js/watch.js'), M = 
   console.assert(!('geminiKey' in Sync.strip({ settings: { geminiKey: 'x', csvUrl: '' }, _t: 1 }).settings) && !('_t' in Sync.strip({ _t: 1 })), 'strip removes secrets');
   console.log('sync tests ok');
 }
+
+// tombstones: deleted weight must not be resurrected by merge
+(() => {
+  const Sync = require('../js/sync.js'); const assert = require('assert');
+  const local = { weights: {}, wdel: { '2026-12-05': 100 } }, remote = { weights: { '2026-12-05': 88 } };
+  const m = Sync.prune(Sync.merge(local, remote, true));
+  assert.strictEqual(m.weights['2026-12-05'], undefined);
+  const relog = Sync.prune(Sync.merge({ weights: { '2026-12-05': 87 }, wdel: { '2026-12-05': null } }, { weights: {}, wdel: { '2026-12-05': 100 } }, false));
+  assert.strictEqual(relog.weights['2026-12-05'], 87);
+  console.log('tombstone tests ok');
+})();

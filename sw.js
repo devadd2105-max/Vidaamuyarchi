@@ -1,4 +1,4 @@
-const CACHE = 'vidaamuyarchi-v8';
+const CACHE = 'vidaamuyarchi-v9';
 const ASSETS = ['./', 'index.html', 'css/style.css', 'js/plan.js', 'js/store.js', 'js/stats.js', 'js/app.js', 'js/progression.js', 'js/metrics.js', 'js/watch.js', 'js/charts.js', 'js/auth.js', 'js/vault.js', 'js/login.js', 'js/sync.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -15,6 +15,7 @@ const Sync = (() => {
     }
     return out;
   }
+  const prune = m => { if (m && m.wdel && m.weights) for (const d of Object.keys(m.wdel)) if (m.wdel[d]) delete m.weights[d]; return m; };
   const strip = d => { const c = JSON.parse(JSON.stringify(d)); if (c.settings) delete c.settings.geminiKey; delete c._t; return c; };
 
   const get = () => { try { return JSON.parse(localStorage.getItem(SES) || 'null'); } catch (e) { return null; } };
@@ -81,7 +82,7 @@ const Sync = (() => {
       if (row) {
         const remoteT = Date.parse(row.updated_at) || 0, localT = D._t || 0;
         const merged = merge(strip(D), row.data || {}, remoteT > localT);
-        merged.settings = Object.assign({}, merged.settings);
+        merged.settings = Object.assign({}, merged.settings); prune(merged);
         const before = JSON.stringify(strip(D));
         if (JSON.stringify(merged) !== before) { Store.applyRemote(merged, Date.now()); if (window.vmRefresh) window.vmRefresh(); }
       }
@@ -113,6 +114,6 @@ const Sync = (() => {
     window.addEventListener('focus', live);
     if (get()) sync();
   }
-  return { merge, strip, applyWatch, signIn, signUp, signOut, session, sync, start, onStatus: f => listeners.push(f), get status() { return status; }, get user() { const s = get(); return s && s.email; } };
+  return { merge, strip, prune, applyWatch, signIn, signUp, signOut, session, sync, start, onStatus: f => listeners.push(f), get status() { return status; }, get user() { const s = get(); return s && s.email; } };
 })();
 if (typeof module !== 'undefined') module.exports = Sync;

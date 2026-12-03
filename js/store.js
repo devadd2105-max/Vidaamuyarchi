@@ -1,7 +1,7 @@
 /* Local-first data store (localStorage). Export/import JSON to move between devices. */
 const Store = (() => {
   const KEY = 'vidaamuyarchi.v1';
-  const empty = () => ({ weights: {}, water: {}, food: {}, done: {}, lifts: {}, sets: {}, notes: {}, body: {}, results: {}, meals: [], settings: { notify: false, csvUrl: '', geminiKey: '' } });
+  const empty = () => ({ weights: {}, water: {}, food: {}, done: {}, lifts: {}, sets: {}, notes: {}, body: {}, results: {}, meals: [], journal: {}, milestones: {}, wdel: {}, settings: { notify: false, csvUrl: '', geminiKey: '' } });
   let data;
   try { data = Object.assign(empty(), JSON.parse(localStorage.getItem(KEY) || '{}')); data.settings = Object.assign(empty().settings, data.settings); }
   catch (e) { data = empty(); }
@@ -14,7 +14,11 @@ const Store = (() => {
     applyRemote(obj, t) { const keep = data.settings; Object.keys(data).forEach(k => delete data[k]); Object.assign(data, empty(), obj); data.settings = Object.assign(empty().settings, obj.settings || {}, { geminiKey: keep.geminiKey, csvUrl: keep.csvUrl || (obj.settings || {}).csvUrl || '', notify: keep.notify }); data._t = t; persist(); },
     get data() { return data; },
     save,
-    setWeight(date, kg) { if (kg) data.weights[date] = kg; else delete data.weights[date]; save(); },
+    setWeight(date, kg) { data.wdel = data.wdel || {}; if (kg) { data.weights[date] = kg; if (data.wdel[date]) data.wdel[date] = null; } else { delete data.weights[date]; data.wdel[date] = Date.now(); } save(); },
+    putJournal(e) { data.journal = data.journal || {}; data.journal[e.id] = Object.assign(data.journal[e.id] || {}, e, { t: Date.now() }); save(); },
+    delJournal(id) { if (data.journal && data.journal[id]) { data.journal[id] = { id, del: true, t: Date.now() }; save(); } },
+    putMilestone(e) { data.milestones = data.milestones || {}; data.milestones[e.id] = Object.assign(data.milestones[e.id] || {}, e, { t: Date.now() }); save(); },
+    delMilestone(id) { if (data.milestones && data.milestones[id]) { data.milestones[id] = { id, del: true, t: Date.now() }; save(); } },
     addWater(date, ml) { data.water[date] = Math.max(0, (data.water[date] || 0) + ml); save(); },
     addFood(date, item) { (data.food[date] = data.food[date] || []).push({ ...item, ts: Date.now() }); save(); },
     removeFood(date, i) { (data.food[date] || []).splice(i, 1); save(); },
