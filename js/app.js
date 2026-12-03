@@ -450,7 +450,7 @@
     tick(el) { Store.toggle(view, el.dataset.id); render(); },
     'ex-toggle'(el) {
       const it = sessionItem(el.dataset.n); if (!it) return; const done = Stats.itemDone(D, view, it);
-      if (done) { Store.clearSets(view, it.name); if (D.done[view]) { delete D.done[view]._all; Store.save(); } }
+      if (done) { Store.clearSets(view, it.name); if (D.done[view]) { D.done[view]._all = false; Store.save(); } }
       else { const sg = Progression.suggest(D, it, view); if (it.type === 'w' && sg.w == null) return toast('Enter the weight in set 1 first, then tick the sets'); Store.fillSets(view, it.name, it.sets, sg.w ?? null, sg.r); toast('Logged as planned'); }
       render();
     },
@@ -465,7 +465,7 @@
     'set-rm'(el) { const it = sessionItem(el.dataset.n), arr = (D.sets[view] || {})[it.name] || []; if (arr.length) Store.removeSet(view, it.name); render(); },
     'session-done'() {
       const s = P.sessionFor(view), d = (D.done[view] = D.done[view] || {});
-      if (Stats.sessionComplete(D, view)) { delete d._all; s.items.forEach(i => { delete d[i.id]; Store.clearSets(view, i.name); }); Store.save(); }
+      if (Stats.sessionComplete(D, view)) { d._all = false; s.items.forEach(i => { d[i.id] = false; Store.clearSets(view, i.name); }); Store.save(); }
       else { s.items.forEach(i => { if (i.type === 'w' || i.type === 'bw' || i.type === 'time') { if (!Stats.itemDone(D, view, i)) { const sg = Progression.suggest(D, i, view); if (i.type === 'w' && sg.w == null) { d[i.id] = true; return; } Store.fillSets(view, i.name, i.sets, sg.w ?? null, sg.r); } } else d[i.id] = true; }); Store.save(); toast('Session complete'); }
       render();
     },
@@ -538,7 +538,7 @@
     set(el) { const it = sessionItem(el.dataset.n); if (!it) return; Store.patchSet(view, it.name, +el.dataset.i, { [el.dataset.k]: num(el.value) }); const v = el.closest('.exc').querySelector('.vol'); if (v && it.type === 'w') v.textContent = 'Volume ' + r0(Progression.volume(((D.sets[view] || {})[it.name] || []).filter(s => s.d))) + ' kg'; },
     note(el) { Store.setNote(view, el.dataset.id, el.value); },
     res(el) { Store.setResult(view, { [el.dataset.k]: el.dataset.k === 'tt' ? el.value : +el.value || undefined }); toast('Saved'); },
-    body(el) { Store.setBody(view, { [el.dataset.k]: el.value === '' ? undefined : +el.value }); toast('Saved'); render(); },
+    body(el) { Store.setBody(view, { [el.dataset.k]: el.value === '' ? null : +el.value }); toast('Saved'); render(); },
     photo(el) { loadPhoto(el.files[0]); },
     libq(el) { libQ = el.value; render(); }, jq(el) { jq = el.value; render(); }, jcat(el) { jcat = el.value; render(); }, aq(el) { aq = el.value; render(); },
     liftsel(el) { liftSel = el.value; render(); },
