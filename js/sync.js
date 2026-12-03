@@ -68,13 +68,13 @@ const Sync = (() => {
     return n;
   }
 
-  let busy = false, timer = null, status = { text: '', ok: true, at: 0 };
+  let busy = false, again = false, timer = null, status = { text: '', ok: true, at: 0 };
   const listeners = [];
   const say = (text, ok = true) => { status = { text, ok, at: Date.now() }; listeners.forEach(f => f(status)); };
 
   /* Pull remote, merge with local (newer side wins clashes), push the result. */
   async function sync() {
-    if (busy) return; const s = await session(); if (!s) return;
+    if (busy) { again = true; return; } const s = await session(); if (!s) return;
     busy = true;
     try {
       say('Syncing...');
@@ -91,6 +91,7 @@ const Sync = (() => {
       say('Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     } catch (e) { say(navigator.onLine ? 'Sync problem: ' + e.message : 'Offline. Changes are kept on this device and will sync later.', false); }
     busy = false;
+    if (again || !status.ok) { const retry = !status.ok && !again; again = false; clearTimeout(timer); timer = setTimeout(sync, retry ? 15000 : 800); }
   }
   /* Light, watch-only refresh: 3 most recent days, no push. Runs every 15 s while the page is visible. */
   let liveBusy = false;
@@ -109,9 +110,9 @@ const Sync = (() => {
     Store.onSave(() => { if (get()) schedule(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && get()) { live(); sync(); } });
     window.addEventListener('online', () => { if (get()) sync(); });
-    setInterval(live, 15000);
-    setInterval(() => { if (get() && !document.hidden) sync(); }, 60000);
-    window.addEventListener('focus', live);
+    setInterval(live, 8000);
+    setInterval(() => { if (get() && !document.hidden) sync(); }, 30000);
+    window.addEventListener('focus', () => { live(); sync(); });
     if (get()) sync();
   }
   return { merge, strip, prune, applyWatch, signIn, signUp, signOut, session, sync, start, onStatus: f => listeners.push(f), get status() { return status; }, get user() { const s = get(); return s && s.email; } };
