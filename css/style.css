@@ -243,3 +243,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 @media(max-width:560px){.mantra{padding:16px 16px 14px}.mta{font-size:13.5px;line-height:1.65;margin-bottom:8px}.men{font-size:24px}.mantra .mq{font-size:96px;top:-18px}}
 
 .syncban{border-color:rgba(226,103,43,.6);background:linear-gradient(135deg,rgba(226,103,43,.18),rgba(244,237,224,.03));margin-bottom:14px}.syncchip{cursor:pointer}
+
+.wk-hero .whead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.clock{font:700 28px 'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.rest{font:700 56px/1.1 'Space Grotesk',Inter,sans-serif;text-align:center;font-variant-numeric:tabular-nums}.rest.low{color:#E2672B}
+.tabs button{font-size:9px}
