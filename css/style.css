@@ -12,8 +12,8 @@ button{font:inherit;cursor:pointer}
 .top .datebar{order:3;flex-basis:100%}
 .brand{display:flex;flex-direction:column}
 .brand .ta{font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--gold),#FFD2A1);-webkit-background-clip:text;background-clip:text;color:transparent}
-.brand .en{font-size:10px;letter-spacing:4px;color:var(--mut)}
-.count{text-align:right}.count b{font-size:28px;color:var(--red);line-height:1}.count small{display:block;color:var(--mut);font-size:10px}
+.brand .en{font-size:11px;letter-spacing:4px;color:var(--mut)}
+.count{text-align:right}.count b{font-size:28px;color:var(--red);line-height:1}.count small{display:block;color:var(--mut);font-size:11px}
 .datebar{display:flex;gap:8px;justify-content:center}
 .datebar button{background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:14px;padding:8px 14px;font-size:18px;backdrop-filter:blur(8px)}
 .datebar .datelabel{font-size:13px;font-weight:700;padding:8px 18px}
@@ -150,7 +150,7 @@ body.locked .app,body.locked .tabs{visibility:hidden}
 .kpi span{font-size:11.5px;color:var(--mut)}
 .kpi i{position:absolute;left:0;bottom:0;height:4px;background:var(--c);border-radius:0 4px 4px 0;box-shadow:0 0 14px var(--c);transition:width .4s}
 .hero .quote{margin-top:12px;padding:10px 12px;border-left:3px solid var(--gold);background:rgba(242,166,90,.07);border-radius:0 12px 12px 0;color:#F4DDBB;font-style:italic;font-size:14px}
-.pr{display:inline-block;font-size:10px;font-weight:800;color:#161208;background:linear-gradient(135deg,var(--gold),#ffdf8a);border-radius:6px;padding:2px 6px;vertical-align:2px;letter-spacing:.6px}
+.pr{display:inline-block;font-size:11px;font-weight:800;color:#161208;background:linear-gradient(135deg,var(--gold),#ffdf8a);border-radius:6px;padding:2px 6px;vertical-align:2px;letter-spacing:.6px}
 .chip small{color:var(--grn);font-weight:700;margin-left:4px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .cal.head{margin-bottom:6px}.cal.head span{text-align:center;font-size:11px;color:var(--mut)}
@@ -182,7 +182,7 @@ body.locked .app,body.locked .tabs{visibility:hidden}
 @media(min-width:720px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1100px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}.kpi b{font-size:26px}}
 .cd{aspect-ratio:auto;max-height:none;width:100%;height:50px}
-@media(max-width:719px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:9px 10px 13px;border-radius:14px}.kpi b{font-size:19px}.kpi small{font-size:9px;letter-spacing:.6px}.kpi span{font-size:10px}.cd{height:42px}}
+@media(max-width:719px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{padding:9px 10px 13px;border-radius:14px}.kpi b{font-size:19px}.kpi small{font-size:10.5px;letter-spacing:.3px}.kpi span{font-size:11px}.cd{height:42px}}
 
 /* ---- v4: Charcoal Ember look ---- */
 :root{--bg:#14110F;--card:rgba(244,237,224,.05);--card2:rgba(244,237,224,.09);--line:rgba(244,237,224,.11);--tx:#F4EDE0;--mut:#A89F92;--r:18px}
@@ -199,7 +199,7 @@ button.btn{background:linear-gradient(135deg,#E2672B,#B84A18);box-shadow:0 6px 1
 .brief{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 18px;align-items:center;margin-bottom:14px;border-color:rgba(226,103,43,.35);background:linear-gradient(135deg,rgba(226,103,43,.16),rgba(244,237,224,.04))}
 .bscore{position:relative;width:112px;height:112px}.bscore svg{width:100%;height:100%}
 .bsv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.bsv b{font-size:34px;line-height:1;font-weight:700}.bsv small{font-size:10px;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+.bsv b{font-size:34px;line-height:1;font-weight:700}.bsv small{font-size:11px;color:var(--mut);letter-spacing:1px;text-transform:uppercase}
 .bmid{min-width:0;display:flex;flex-direction:column;gap:10px}
 .bnext small{display:block;font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:#F2A65A;font-weight:700}
 .bnext b{display:block;font-size:20px;line-height:1.2;margin:2px 0}.bnext span{font-size:12.5px;color:var(--mut)}
@@ -238,7 +238,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .card,.kpi,.chip,button.btn,.tabs button{transition:transform .15s,border-color .2s,background .2s}
 .card:hover{border-color:rgba(244,237,224,.2)}button.btn:active,.chip:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.tabs button{font-size:9.5px;padding-left:0;padding-right:0}
+.tabs button{font-size:10.5px;padding-left:0;padding-right:0}
 :root{color-scheme:dark}
 @media(max-width:560px){.mantra{padding:16px 16px 14px}.mta{font-size:13.5px;line-height:1.65;margin-bottom:8px}.men{font-size:24px}.mantra .mq{font-size:96px;top:-18px}}
 
@@ -247,7 +247,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .wk-hero .whead{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
 .clock{font:700 28px 'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums}
 .rest{font:700 56px/1.1 'Space Grotesk',Inter,sans-serif;text-align:center;font-variant-numeric:tabular-nums}.rest.low{color:#E2672B}
-.tabs button{font-size:9px}
+.tabs button{font-size:10.5px}
 /* v6: fitness tests */
 .tcard .tbtn{gap:8px;flex-wrap:wrap}.tcard .tbtn .btn{flex:1;min-width:130px}
 .tform{margin-top:10px;padding:10px;border:1px solid var(--line,#2a2a2a);border-radius:12px}
@@ -267,3 +267,8 @@ label.chip{cursor:pointer;display:inline-flex;gap:6px;align-items:center}label.c
 .wb[draggable]{cursor:grab}.wb.today{border-color:#E2672B}.wb.done{border-color:#7FB58A}.wb b{font-size:13px}.wb span{font-size:12px;line-height:1.25;color:#F4EDE0}.wb small{color:#9a9a9a;font-size:11px}.wb em{color:#F2A65A;font-style:normal}
 .wb select{width:100%;font-size:12px;padding:4px}.wb .mini{align-self:flex-start}
 @media(max-width:719px){.wboard{grid-template-columns:1fr}.wb{flex-direction:row;flex-wrap:wrap;align-items:center}.wb span{flex:1 1 100%}}
+/* v7: polish */
+.brandrow{min-width:0}.side .brand{min-width:0;flex:1}.side .brand .ta{font-size:26px;line-height:1.15;white-space:nowrap}.side .brand .wm{width:100%;max-width:170px}
+.top .brand.mob{min-width:0}.top .brandrow,.top .brand{min-width:0}
+.kpi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs button{font-size:10.5px!important;white-space:nowrap}
