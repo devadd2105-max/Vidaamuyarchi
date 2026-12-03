@@ -70,9 +70,9 @@ const Charts = (() => {
     const hit = pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="14" fill="transparent" data-tip="${esc(p[0] + '\n' + p[1].toFixed(1) + ' kg\nTarget ' + P.targetFor(p[0]).toFixed(1) + ' kg')}"/>`).join('');
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight chart">${grid}${xl}<line x1="${tx}" x2="${tx}" y1="${PT}" y2="${H - PB}" stroke="#e63946" stroke-opacity=".5" stroke-dasharray="3 4"/>
       <path d="${path(tg)}" fill="none" stroke="#f4b942" stroke-width="2.5" stroke-dasharray="7 6"/>
-      ${ma.length > 1 ? `<path d="${path(ma)}" fill="none" stroke="#3ddc97" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      ${ma.length > 1 ? `<path d="${path(ma)}" fill="none" stroke="#7FB58A" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
       ${pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="#ff5a67"/>`).join('')}${hit}</svg>
-      <div class="legend"><span><i style="background:#ff5a67"></i>Daily</span><span><i style="background:#3ddc97"></i>7-day average</span><span><i style="background:#f4b942"></i>Target</span></div>`;
+      <div class="legend"><span><i style="background:#ff5a67"></i>Daily</span><span><i style="background:#7FB58A"></i>7-day average</span><span><i style="background:#f4b942"></i>Target</span></div>`;
   }
   return { chart, weightChart };
 })();
