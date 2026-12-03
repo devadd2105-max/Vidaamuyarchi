@@ -268,7 +268,7 @@ label.chip{cursor:pointer;display:inline-flex;gap:6px;align-items:center}label.c
 .wb select{width:100%;font-size:12px;padding:4px}.wb .mini{align-self:flex-start}
 @media(max-width:719px){.wboard{grid-template-columns:1fr}.wb{flex-direction:row;flex-wrap:wrap;align-items:center}.wb span{flex:1 1 100%}}
 /* v7: polish */
-.brandrow{min-width:0}.side .brand{min-width:0;flex:1}.side .brand .ta{font-size:26px;line-height:1.15;white-space:nowrap}.side .brand .wm{width:100%;max-width:170px}
+.brandrow{min-width:0}.side .brand{min-width:0;flex:1}.side .brand .ta{font-size:20px;line-height:1.2;white-space:nowrap}.side .brand .wm{width:100%;max-width:170px}
 .top .brand.mob{min-width:0}.top .brandrow,.top .brand{min-width:0}
 .kpi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs button{font-size:10.5px!important;white-space:nowrap}
