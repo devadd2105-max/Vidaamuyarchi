@@ -260,3 +260,4 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0
 .avatar{width:42px;height:42px;border-radius:50%;background:#1a1410 center/cover no-repeat;border:2px solid #E2672B;color:#F2A65A;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .avatar.big{width:64px;height:64px;font-size:24px}
 label.chip{cursor:pointer;display:inline-flex;gap:6px;align-items:center}label.chip input{accent-color:#E2672B}label.chip.on{border-color:#E2672B}
+@media(min-width:980px){.top>.avatar{display:none}}
