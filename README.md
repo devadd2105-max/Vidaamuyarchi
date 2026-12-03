@@ -33,4 +33,23 @@ One installable web app (PWA) for Windows, iPad and Android, with the same data 
 - Health Sync to Google Sheets for Samsung watch data
 
 ## Status
-Planning. Nothing built yet.
+Built and live. All three phases are in the app.
+
+- **Today:** session checklist with lift weights, rings, quick weight/water log, streaks, results entry on test days
+- **Weight:** chart with daily, 7-day average and target curve, pace, projected 70 kg date, weekly report
+- **Food:** typed meals, saved meals, photo + grams calorie estimate (Gemini)
+- **Body:** watch data (Google Sheet CSV sync or manual), body fat, waist, time trials and push-up/sit-up tests
+- **Plan:** week view, 15-week table, settings, backup/restore
+
+## Run and test
+Static site, no build step. Open `index.html` through any web server, e.g. `python3 -m http.server`.
+Logic tests: `node tests/logic.test.js`
+
+## Setup per device
+- **Gemini API key** (photo calories): paste it in Plan > Settings. It is stored only in that browser, never in this repo. Restrict the key to this site's address in Google AI Studio.
+- **Watch data:** Health Sync (Android) exports Samsung Health to a Google Sheet with columns `date, steps, calories, body_fat`. Publish the sheet to the web as CSV and paste the link in Plan > Settings.
+- **Move data between devices:** Plan > Backup, copy on one device, restore on the other. Data is local to each browser; live cross-device sync needs a hosted database (not set up).
+
+## Notes
+- Notifications fire while the app is open or running in the background. True background push would need a push server.
+- Calorie estimates from photos are rough (15-20% either way).

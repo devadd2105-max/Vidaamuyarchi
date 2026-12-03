@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vidaamuyarchi">
+<title>Vidaamuyarchi | விடாமுயற்சி</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="ta">விடாமுயற்சி</span><span class="en">VIDAAMUYARCHI</span></div>
+  <div class="count"><b id="daysLeft">--</b><small>days to 15 Mar</small></div>
+</header>
+<div class="datebar">
+  <button id="prevDay" aria-label="Previous day">&#8249;</button>
+  <button id="dateLabel" class="datelabel">Today</button>
+  <button id="nextDay" aria-label="Next day">&#8250;</button>
+</div>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="today" class="on"><i>&#9889;</i>Today</button>
+  <button data-tab="weight"><i>&#9878;</i>Weight</button>
+  <button data-tab="food"><i>&#127859;</i>Food</button>
+  <button data-tab="body"><i>&#128170;</i>Body</button>
+  <button data-tab="plan"><i>&#128197;</i>Plan</button>
+</nav>
+<div id="toast" class="toast"></div>
+<script src="js/plan.js"></script>
+<script src="js/store.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
