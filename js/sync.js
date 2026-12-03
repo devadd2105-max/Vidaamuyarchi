@@ -50,6 +50,23 @@ const Sync = (() => {
     if (!r.ok) throw new Error('Push failed ' + r.status);
   }
 
+  /* Watch rows uploaded by the Android companion app. Applied only where values differ, so this never loops. */
+  async function pullWatch(s) {
+    const r = await fetch(URL_ + '/rest/v1/watch_days?select=day,metrics&user_id=eq.' + s.uid + '&order=day.desc&limit=400', { headers: H(s.access_token) });
+    if (!r.ok) throw new Error('Watch pull failed ' + r.status);
+    return r.json();
+  }
+  function applyWatch(rows) {
+    let n = 0; const D = Store.data;
+    for (const r of rows) {
+      const m = r.metrics || {}, patch = {}, cur = D.body[r.day] || {};
+      for (const k of (typeof Watch !== 'undefined' ? Watch.FIELDS : [])) if (m[k] != null && cur[k] !== m[k]) patch[k] = m[k];
+      if (Object.keys(patch).length) { Store.setBody(r.day, patch); n++; }
+      if (m.weight && !D.weights[r.day]) { Store.setWeight(r.day, m.weight); n++; }
+    }
+    return n;
+  }
+
   let busy = false, timer = null, status = { text: '', ok: true, at: 0 };
   const listeners = [];
   const say = (text, ok = true) => { status = { text, ok, at: Date.now() }; listeners.forEach(f => f(status)); };
@@ -68,6 +85,7 @@ const Sync = (() => {
         const before = JSON.stringify(strip(D));
         if (JSON.stringify(merged) !== before) { Store.applyRemote(merged, Date.now()); if (window.vmRefresh) window.vmRefresh(); }
       }
+      try { if (applyWatch(await pullWatch(s))) { if (window.vmRefresh) window.vmRefresh(); } } catch (e) { /* watch table is optional */ }
       await push(s, Store.data);
       say('Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     } catch (e) { say(navigator.onLine ? 'Sync problem: ' + e.message : 'Offline. Changes are kept on this device and will sync later.', false); }
@@ -82,6 +100,6 @@ const Sync = (() => {
     setInterval(() => { if (get() && !document.hidden) sync(); }, 120000);
     if (get()) sync();
   }
-  return { merge, strip, signIn, signUp, signOut, session, sync, start, onStatus: f => listeners.push(f), get status() { return status; }, get user() { const s = get(); return s && s.email; } };
+  return { merge, strip, applyWatch, signIn, signUp, signOut, session, sync, start, onStatus: f => listeners.push(f), get status() { return status; }, get user() { const s = get(); return s && s.email; } };
 })();
 if (typeof module !== 'undefined') module.exports = Sync;
