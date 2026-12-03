@@ -79,7 +79,7 @@
     const bars = parts.map(x => `<div class="bp"><div class="bpl"><span>${x[0]}</span><b>${x[2]}</b></div><div class="bpb"><i style="width:${Math.round(100 * Math.min(1, x[1] || 0))}%;background:${x[3]}"></i></div></div>`).join('');
     return `<div class="card brief"><div class="greet"><b>${greeting()}, ${esc(myName())}</b><span>${esc(nice(view))}</span></div><div class="bscore"><svg viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${R}" fill="none" stroke="rgba(244,237,224,.1)" stroke-width="10"/><circle cx="55" cy="55" r="${R}" fill="none" stroke="#E2672B" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C * score / 100} ${C}" transform="rotate(-90 55 55)"/></svg><div class="bsv"><b>${score}</b><small>day score</small></div></div>
       <div class="bmid"><div class="bnext"><small>${next[0]}</small><b>${next[1]}</b><span>${next[2]}</span></div><div class="bbars">${bars}</div></div>
-      <div class="qa"><button class="chip" data-act="qa" data-to="food">+ Meal</button><button class="chip" data-act="qa" data-to="weight">+ Weight</button><button class="chip" data-act="qa" data-to="journal">+ Journal</button><button class="chip" data-act="qa" data-to="body">+ Sleep / body</button></div><div class="bfacts"><div><b>${days}</b><small>days to 15 Mar</small></div><div><b>${f1(togo)}</b><small>kg to ${f1(goalKg())}</small></div><div><b>${f1(P.targetFor(view))}</b><small>plan kg today</small></div></div></div>`;
+      <div class="qa"><button class="chip" data-act="qa" data-to="food">+ Meal</button><button class="chip" data-act="qa" data-to="weight">+ Weight</button><button class="chip" data-act="qa" data-to="body">+ Fitness test</button><button class="chip" data-act="qa" data-to="body">+ Sleep / body</button></div><div class="bfacts"><div><b>${days}</b><small>days to 15 Mar</small></div><div><b>${f1(togo)}</b><small>kg to ${f1(goalKg())}</small></div><div><b>${f1(P.targetFor(view))}</b><small>plan kg today</small></div></div></div>`;
   }
   const PROTEIN_FOODS = [['Egg', 1, 70, 6], ['2 eggs', 1, 140, 12], ['Chicken breast 100 g', 1, 165, 31], ['Fish fillet 100 g', 1, 130, 22], ['Whey scoop', 1, 120, 24], ['Greek yogurt 170 g', 1, 100, 17], ['Tofu 100 g', 1, 76, 8], ['Tuna can', 1, 110, 25], ['Milk 250 ml', 1, 150, 8], ['Dhal cup', 1, 230, 12]];
   function proteinCard(ft) {
@@ -163,27 +163,38 @@
     });
   }
 
-  // ================= JOURNAL =================
-  const JCATS = ['Training', 'Nutrition', 'Recovery', 'Achievement', 'Challenge', 'Reflection'];
-  const WPROMPTS = ['What went particularly well this week?', 'What did I learn?', 'What would I improve?', 'What am I proud of?', 'What should I focus on next week?'];
-  let jq = '', jcat = 'All', jedit = null;
-  function renderJournal() {
-    const all = Object.values(D.journal || {}).filter(e => !e.del && e.date);
-    const list = all.filter(e => (jcat === 'All' || e.cat === jcat) && (!jq || (e.text + ' ' + e.cat).toLowerCase().includes(jq.toLowerCase()))).sort((a, b) => b.date.localeCompare(a.date) || (b.t || 0) - (a.t || 0));
-    const ed = jedit && D.journal[jedit] && !D.journal[jedit].del ? D.journal[jedit] : null;
-    const rows = list.map(e => `<div class="jrow"><div class="jh"><span class="tag">${esc(e.cat)}</span><b>${esc(nice(e.date))}</b><span class="jb"><button class="mini" data-act="j-edit" data-id="${e.id}" aria-label="Edit entry">Edit</button><button class="mini" data-act="j-del" data-id="${e.id}" aria-label="Delete entry">Delete</button></span></div><p class="jt">${esc(e.text)}</p></div>`).join('');
-    const wk = P.mondayOf(view), done = all.filter(e => e.cat === 'Weekly reflection' && e.date >= wk).length;
-    return `<div class="grid two">
-      <div class="col"><div class="card"><h3>${ed ? 'Edit entry' : 'New entry'} <small>for ${esc(shortNice(ed ? ed.date : view))}</small></h3>
-        <label class="note" for="jCat">Category</label><select id="jCat">${JCATS.map(c => `<option ${ed && ed.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
-        <label class="note" for="jText" style="margin-top:8px;display:block">How did it go? What went well, what was hard?</label><textarea id="jText" maxlength="5000" style="min-height:130px;font-family:inherit;font-size:15px">${esc(ed ? ed.text : '')}</textarea>
-        <div class="row" style="margin-top:10px"><button class="btn" data-act="j-save">${ed ? 'Save changes' : 'Add entry'}</button>${ed ? '<button class="btn alt" data-act="j-cancel">Cancel</button>' : ''}</div></div>
-        <div class="card"><h3>Weekly reflection <small>${done ? 'done this week' : 'week of ' + esc(shortNice(wk))}</small></h3>
-          ${WPROMPTS.map((q, i) => `<label class="note" for="wr${i}" style="display:block;margin-top:${i ? 8 : 0}px">${q}</label><textarea id="wr${i}" maxlength="1000" style="min-height:56px;font-family:inherit;font-size:14px"></textarea>`).join('')}
-          <button class="btn" style="margin-top:10px" data-act="j-weekly">Save reflection</button></div></div>
-      <div class="col"><div class="card"><h3>History <small>${list.length} of ${all.length}</small></h3>
-        <div class="row"><input id="jSearch" type="search" aria-label="Search journal" placeholder="Search entries" value="${esc(jq)}" data-change="jq"><select aria-label="Filter by category" data-change="jcat" style="max-width:170px">${['All', ...JCATS, 'Weekly reflection'].map(c => `<option ${c === jcat ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-        <div style="margin-top:10px">${rows || '<div class="empty" style="height:110px;text-align:center;padding:10px">No entries yet. Write what went well after each session. It makes the progress visible later.</div>'}</div></div></div></div>`;
+  // ================= FITNESS TESTS =================
+  let tform = null; // 'run' | 'reps' | null
+  const ttSec = t => { const m = /^\s*(\d{1,2}):([0-5]\d)\s*$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const mmss = sec => sec == null || isNaN(sec) ? '--' : Math.floor(Math.round(sec) / 60) + ':' + String(Math.round(sec) % 60).padStart(2, '0');
+  const kmh = sec => 2.4 / (sec / 3600);
+  function testsCard() {
+    const R = D.results || {}, runs = Object.keys(R).filter(d => ttSec(R[d].tt) != null).sort(), reps = Object.keys(R).filter(d => R[d].pushups || R[d].situps).sort();
+    const secs = runs.map(d => ttSec(R[d].tt)), best = secs.length ? Math.min(...secs) : null, last = secs.length ? secs[secs.length - 1] : null;
+    const gain = secs.length > 1 ? secs[0] - last : null;
+    const lastP = reps.filter(d => R[d].pushups).map(d => R[d].pushups).pop(), lastS = reps.filter(d => R[d].situps).map(d => R[d].situps).pop();
+    const form = tform === 'run'
+      ? `<div class="tform"><div class="row"><div><label>Date</label><input id="tfDate" type="date" value="${TODAY}" max="${TODAY}" min="${P.START}"></div><div><label>2.4 km time (m:ss)</label><input id="tfTime" placeholder="e.g. 12:45" inputmode="numeric" maxlength="5"></div></div><div class="row" style="margin-top:8px"><button class="btn" data-act="t-save">Save time</button><button class="btn alt" data-act="t-close">Cancel</button></div></div>`
+      : tform === 'reps'
+        ? `<div class="tform"><div class="row"><div><label>Date</label><input id="tfDate" type="date" value="${TODAY}" max="${TODAY}" min="${P.START}"></div><div><label>Push-ups (1 min)</label><input id="tfPush" type="number" inputmode="numeric" min="0" max="200"></div><div><label>Sit-ups (1 min)</label><input id="tfSit" type="number" inputmode="numeric" min="0" max="200"></div></div><div class="row" style="margin-top:8px"><button class="btn" data-act="t-save">Save reps</button><button class="btn alt" data-act="t-close">Cancel</button></div></div>`
+        : '';
+    const log = [...runs.map(d => ({ d, k: 'tt', txt: '2.4 km ' + R[d].tt + ' &middot; ' + f1(kmh(ttSec(R[d].tt))) + ' km/h' })), ...reps.map(d => ({ d, k: 'reps', txt: 'Push-ups ' + (R[d].pushups || '--') + ' &middot; Sit-ups ' + (R[d].situps || '--') }))].sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6)
+      .map(e => `<div class="kv"><span>${shortNice(e.d)}</span><b>${e.txt}</b><button class="x" aria-label="Delete entry" data-act="t-del" data-d="${e.d}" data-k="${e.k}">&times;</button></div>`).join('');
+    return `<div class="card tcard"><h3>Fitness tests <small>log any time</small></h3>
+      <div class="row tbtn"><button class="btn" data-act="t-open" data-f="run">+ 2.4 km time</button><button class="btn alt" data-act="t-open" data-f="reps">+ Push-ups / sit-ups</button></div>${form}
+      <div class="tiles four" style="margin-top:10px">${tile('Best 2.4 km', best != null ? mmss(best) : '--', best != null ? f1(kmh(best)) + ' km/h' : 'not logged')}${tile('Latest', last != null ? mmss(last) : '--', gain != null ? (gain >= 0 ? mmss(gain) + ' faster' : mmss(-gain) + ' slower') + ' vs first' : '')}${tile('Push-ups', lastP || '--', '1 min')}${tile('Sit-ups', lastS || '--', '1 min')}</div>
+      ${log ? `<div style="margin-top:8px">${log}</div>` : '<div class="note" style="margin-top:8px">Nothing logged yet. Tap a button above to add your first result.</div>'}</div>`;
+  }
+  function testGraphs() {
+    const R = D.results || {}, runs = Object.keys(R).filter(d => ttSec(R[d].tt) != null).sort(), reps = Object.keys(R).filter(d => R[d].pushups || R[d].situps).sort();
+    const rl = runs.map(shortNice), secs = runs.map(d => ttSec(R[d].tt)), pl = reps.map(shortNice);
+    const mins = secs.map(x => x / 60);
+    return `<div class="grid eq" style="margin-top:14px">
+      <div class="card"><h3>2.4 km time <small>m:ss, lower is better</small></h3>${Charts.chart({ labels: rl, lines: [{ name: 'Time', color: '#E2672B', values: mins, dots: true }], h: 190, half: true, fmt: v => mmss(v * 60), yMin: mins.length ? Math.max(0, Math.floor(Math.min(...mins) - 1)) : 0, emptyMsg: 'Log a 2.4 km time to see this graph' })}</div>
+      <div class="card"><h3>Average speed <small>km/h</small></h3>${Charts.chart({ labels: rl, lines: [{ name: 'Speed', color: '#F2A65A', values: secs.map(x => Math.round(kmh(x) * 100) / 100), dots: true }], h: 190, half: true, yMin: secs.length ? Math.max(0, Math.floor(Math.min(...secs.map(kmh)) - 1)) : 0, emptyMsg: 'Speed appears once you log a time' })}</div></div>
+    <div class="grid eq" style="margin-top:14px">
+      <div class="card"><h3>Pace <small>min per km</small></h3>${Charts.chart({ labels: rl, lines: [{ name: 'Pace', color: '#E2672B', values: secs.map(x => x / 2.4 / 60), dots: true }], h: 190, half: true, fmt: v => mmss(v * 60), yMin: secs.length ? Math.max(0, Math.floor(Math.min(...secs) / 2.4 / 60 - 1)) : 0, emptyMsg: 'Pace appears once you log a time' })}</div>
+      <div class="card"><h3>Push-ups and sit-ups <small>reps in 1 min</small></h3>${Charts.chart({ labels: pl, lines: [{ name: 'Push-ups', color: '#E2672B', values: reps.map(d => R[d].pushups || null), dots: true }, { name: 'Sit-ups', color: '#F2A65A', values: reps.map(d => R[d].situps || null), dots: true }], h: 190, half: true, emptyMsg: 'Log reps to see this graph' })}</div></div>`;
   }
 
   // ================= CONSISTENCY MAP + ARCHIVE =================
@@ -353,11 +364,11 @@
     const b = D.body[view] || {}, days = rangeDays(foodRange);
     const series = f => days.map(d => (D.body[d] || {})[f] ?? null);
     const bfD = Object.keys(D.body).filter(d => D.body[d].bf).sort(), wsD = Object.keys(D.body).filter(d => D.body[d].waist).sort();
-    const res = Object.keys(D.results).sort(), tts = res.filter(d => D.results[d].tt), tests = res.filter(d => D.results[d].pushups || D.results[d].situps);
     const fld = (k, label, step) => `<div><label>${label}</label><input aria-label="${label}" type="number" inputmode="decimal" step="${step || 1}" value="${b[k] ?? ''}" data-change="body" data-k="${k}"></div>`;
     const lastBf = Metrics.lastVal(D, 'bf'), lastMu = Metrics.lastVal(D, 'muscle');
     return `<div class="card hero"><h3>${nice(view)} <small>from your watch ${rangeSeg()}</small></h3><div class="rings">${ring((b.steps || 0) / 10000, '#E2672B', r0(b.steps || 0), 'Steps')}${ring((b.kcal || 0) / 800, '#F2A65A', r0(b.kcal || 0), 'Active kcal')}${ring((b.exerciseMin || 0) / 60, '#7FB58A', r0(b.exerciseMin || 0), 'Exercise min')}${ring((b.sleepH || 0) / 8, '#C8A07A', b.sleepH ? f1(b.sleepH) + ' h' : '--', 'Sleep')}</div>
       <div class="tiles four" style="margin-top:14px">${tile('Body fat', lastBf ? lastBf.v + '%' : '--', lastBf ? shortNice(lastBf.date) : 'watch estimate')}${tile('Skeletal muscle', lastMu ? lastMu.v + ' kg' : '--', lastMu ? shortNice(lastMu.date) : '')}${tile('Stress today', b.stress != null ? Math.round(b.stress) : '--', 'Samsung score, lower is calmer')}${tile('Resting HR', b.rhr != null ? Math.round(b.rhr) : '--', 'bpm')}</div></div>
+    ${testsCard()}${testGraphs()}
     <div class="grid eq" style="margin-top:14px">
       <div class="card"><h3>Import Samsung data</h3>
         <p class="note" style="margin-top:0">Samsung has no web link to your watch, so there are two routes. Both land here as daily numbers.</p>
@@ -374,10 +385,7 @@
       <div class="card"><h3>Steps <small>${foodRange} days</small></h3>${Charts.chart({ labels: days, bars: [{ name: 'Steps', color: '#E2672B', values: series('steps') }], hline: { y: 10000, color: '#F2A65A', name: '10,000 goal' }, fmt: v => Math.round(v), h: 220, half: true, title: 'Steps', emptyMsg: 'Import or enter steps' })}</div>
       <div class="card"><h3>Sleep <small>hours</small></h3>${Charts.chart({ labels: days, bars: [{ name: 'Sleep', color: '#C8A07A', values: series('sleepH') }], hline: { y: 7.5, color: '#F2A65A', name: '7.5 h target' }, unit: ' h', h: 220, half: true, title: 'Sleep', emptyMsg: 'Import or enter sleep' })}</div>
       <div class="card"><h3>Stress <small>Samsung score</small></h3>${Charts.chart({ labels: days, lines: [{ name: 'Stress', color: '#E2672B', values: series('stress'), dots: true }], h: 220, half: true, title: 'Stress', emptyMsg: 'Import or enter stress' })}</div>
-      <div class="card"><h3>Body fat % and waist</h3>${bfD.length || wsD.length ? (bfD.length ? Charts.chart({ labels: bfD, lines: [{ name: 'Body fat %', color: '#7FB58A', values: bfD.map(d => D.body[d].bf), dots: true }], unit: '%', h: 200, half: true, title: 'Body fat', xfmt: shortNice }) : '') + (wsD.length ? Charts.chart({ labels: wsD, lines: [{ name: 'Waist cm', color: '#7FA3B8', values: wsD.map(d => D.body[d].waist), dots: true }], unit: ' cm', h: 200, half: true, title: 'Waist', xfmt: shortNice }) : '') : '<div class="empty" style="height:140px">Add body fat or waist readings</div>'}</div></div>
-    <div class="grid eq" style="margin-top:14px">
-      <div class="card"><h3>2.4 km time trials</h3>${tts.map(d => `<div class="kv"><span>${nice(d)}</span><b>${esc(D.results[d].tt)}</b></div>`).join('') || '<div class="note">First trial: Thu 31 Dec. Enter it on that day.</div>'}</div>
-      <div class="card"><h3>Push-up / sit-up tests (1 min)</h3>${tests.map(d => `<div class="kv"><span>${nice(d)}</span><b>${D.results[d].pushups || '--'} / ${D.results[d].situps || '--'}</b></div>`).join('') || '<div class="note">First test: Sat 5 Dec.</div>'}</div></div>`;
+      <div class="card"><h3>Body fat % and waist</h3>${bfD.length || wsD.length ? (bfD.length ? Charts.chart({ labels: bfD, lines: [{ name: 'Body fat %', color: '#7FB58A', values: bfD.map(d => D.body[d].bf), dots: true }], unit: '%', h: 200, half: true, title: 'Body fat', xfmt: shortNice }) : '') + (wsD.length ? Charts.chart({ labels: wsD, lines: [{ name: 'Waist cm', color: '#7FA3B8', values: wsD.map(d => D.body[d].waist), dots: true }], unit: ' cm', h: 200, half: true, title: 'Waist', xfmt: shortNice }) : '') : '<div class="empty" style="height:140px">Add body fat or waist readings</div>'}</div></div>`;
   }
 
   // ================= INSIGHTS =================
@@ -440,7 +448,7 @@
     const gp = (() => { const l = Stats.latest(D.weights); return l ? Math.max(0, Math.min(100, 100 * (89.9 - l[1]) / (89.9 - goalKg()))) : 0; })(); $('#goalW').style.width = gp + '%'; $('#goalPct').textContent = Math.round(gp) + '% to 70 kg';
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const y = window.scrollY;
-    $('#view').innerHTML = syncBanner() + (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, journal: renderJournal, workout: renderWorkout, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
+    $('#view').innerHTML = syncBanner() + (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, workout: renderWorkout, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
     window.scrollTo(0, y);
     const ym = $('#ymap'); if (ym) { const tw = ym.querySelector('.today'); if (tw) ym.scrollLeft = Math.max(0, tw.offsetLeft - 120); }
   }
@@ -499,18 +507,24 @@
       if (!(st >= 1000 && st <= 50000)) return toast('Steps goal must be 1,000 to 50,000');
       D.settings.name = $('#pName').value.trim().slice(0, 40); D.settings.goalKg = g; D.settings.stepGoal = st; Store.save(); toast('Saved'); render();
     },
-    'j-save'() {
-      const text = $('#jText').value.trim(); if (!text) return toast('Write something first');
-      const ed = jedit && D.journal[jedit] && !D.journal[jedit].del ? D.journal[jedit] : null;
-      Store.putJournal({ id: ed ? ed.id : uid(), date: ed ? ed.date : view, cat: $('#jCat').value, text: text.slice(0, 5000) }); jedit = null; toast('Saved'); render();
+    't-open'(el) { tform = el.dataset.f; render(); },
+    't-close'() { tform = null; render(); },
+    't-save'() {
+      const d = $('#tfDate').value; if (!d || d > TODAY || d < P.START) return toast('Pick a valid date');
+      if (tform === 'run') {
+        const t = $('#tfTime').value.trim(), sec = ttSec(t); if (sec == null) return toast('Use m:ss, e.g. 12:45');
+        if (sec < 360 || sec > 2400) return toast('Time looks off, check it');
+        Store.setResult(d, { tt: sec >= 600 ? t : t.replace(/^0?(\d):/, '$1:') });
+      } else {
+        const pu = +$('#tfPush').value || 0, su = +$('#tfSit').value || 0; if (!pu && !su) return toast('Enter push-ups or sit-ups');
+        if (pu > 200 || su > 200) return toast('Reps look off, check them');
+        const patch = {}; if (pu) patch.pushups = pu; if (su) patch.situps = su; Store.setResult(d, patch);
+      }
+      tform = null; toast('Saved'); render();
     },
-    'j-edit'(el) { jedit = el.dataset.id; window.scrollTo(0, 0); render(); },
-    'j-cancel'() { jedit = null; render(); },
-    async 'j-del'(el) { if (await ask('Delete this journal entry? This cannot be undone.')) { Store.delJournal(el.dataset.id); if (jedit === el.dataset.id) jedit = null; toast('Deleted'); render(); } },
-    'j-weekly'() {
-      const parts = WPROMPTS.map((q, i) => ({ q, a: $('#wr' + i).value.trim() })).filter(x => x.a);
-      if (!parts.length) return toast('Answer at least one prompt');
-      Store.putJournal({ id: uid(), date: view, cat: 'Weekly reflection', text: parts.map(x => x.q + '\n' + x.a).join('\n\n') }); toast('Reflection saved'); render();
+    async 't-del'(el) {
+      if (!(await ask('Delete this result? This cannot be undone.'))) return;
+      Store.setResult(el.dataset.d, el.dataset.k === 'tt' ? { tt: null } : { pushups: null, situps: null }); render();
     },
     'm-add'() {
       const title = $('#mTitle').value.trim(), date = $('#mDate').value; if (!title) return toast('Give the milestone a name');
@@ -540,7 +554,7 @@
     res(el) { Store.setResult(view, { [el.dataset.k]: el.dataset.k === 'tt' ? el.value : +el.value || undefined }); toast('Saved'); },
     body(el) { Store.setBody(view, { [el.dataset.k]: el.value === '' ? null : +el.value }); toast('Saved'); render(); },
     photo(el) { loadPhoto(el.files[0]); },
-    libq(el) { libQ = el.value; render(); }, jq(el) { jq = el.value; render(); }, jcat(el) { jcat = el.value; render(); }, aq(el) { aq = el.value; render(); },
+    libq(el) { libQ = el.value; render(); }, aq(el) { aq = el.value; render(); },
     liftsel(el) { liftSel = el.value; render(); },
     async csvfiles(el) {
       const files = [...el.files]; if (!files.length) return; let rows = [];
