@@ -53,3 +53,33 @@ console.log('all tests passed, days checked:', n);
   const v = await Auth.encrypt('u', 'p', 'secret', 1000); assert.strictEqual(await Auth.decrypt('U', 'p', v), 'secret');
   console.log('vault tests passed');
 })();
+
+// ---- v2: progression, watch import, calories ----
+global.Stats = S;
+const Pr = require('../js/progression.js'), Wt = require('../js/watch.js'), M = require('../js/metrics.js');
+(() => {
+  const lat = { name: 'Lat pulldown', sets: 3, reps: '12', type: 'w' };
+  assert.strictEqual(Pr.suggest({ sets: {} }, lat, '2026-12-07').w, 27.5); // starts at your usual machine weight
+  // planned 3 x 12 @ 25, you did 5 x 12 @ 30 -> next target goes UP from what you actually lifted
+  const d = { sets: { '2026-12-07': { 'Lat pulldown': [1, 2, 3, 4, 5].map(() => ({ w: 30, r: 12, d: true })) } } };
+  const s = Pr.suggest(d, lat, '2026-12-14'); assert.strictEqual(s.w, 32.5); assert.strictEqual(s.sets, 3);
+  // partial reps -> hold weight
+  const d2 = { sets: { '2026-12-07': { 'Lat pulldown': [{ w: 30, r: 12, d: true }, { w: 30, r: 10, d: true }, { w: 30, r: 9, d: true }] } } };
+  assert.strictEqual(Pr.suggest(d2, lat, '2026-12-14').w, 30);
+  // legs go up in 5 kg steps
+  const sq = { name: 'Barbell back squat', sets: 4, reps: '8', type: 'w' };
+  assert.strictEqual(Pr.suggest({ sets: { '2027-01-11': { 'Barbell back squat': [1, 2, 3, 4].map(() => ({ w: 60, r: 8, d: true })) } } }, sq, '2027-01-13').w, 65);
+  // session completion counts logged sets
+  const data = { done: {}, sets: { '2026-12-07': {} } }; P.sessionFor('2026-12-07').items.forEach(it => { if (it.type) data.sets['2026-12-07'][it.name] = [...Array(it.sets)].map(() => ({ w: 20, r: 10, d: true })); else data.done['2026-12-07'] = Object.assign(data.done['2026-12-07'] || {}, { [it.id]: true }); });
+  assert.ok(S.sessionComplete(data, '2026-12-07'));
+  // Samsung export + generic CSV
+  assert.strictEqual(Wt.parse('steps.csv', 'Date,Steps,Calories,Body Fat,Stress\n2026-12-03,9500,640,38,42')[0].bf, 38);
+  const ms = Date.UTC(2026, 11, 5) - 8 * 3600e3;
+  assert.strictEqual(Wt.parse('com.samsung.shealth.step_daily_trend.csv', 'com.samsung.shealth.step_daily_trend,1,1\nday_time,count\n' + ms + ',9876')[0].date, '2026-12-05');
+  assert.strictEqual(Wt.parse('com.samsung.shealth.stress.csv', 'com.samsung.shealth.stress,1,1\nstart_time,score\n2026-12-05 08:00:00,40\n2026-12-05 10:00:00,60')[0].stress, 50);
+  // calories: watch total beats estimate; deficit = burn - intake
+  const cd = { weights: { '2026-12-04': 89.5 }, water: {}, done: {}, sets: {}, food: { '2026-12-04': [{ kcal: 2200, protein: 150 }] }, body: { '2026-12-04': { totalKcal: 2800 } } };
+  assert.strictEqual(M.burn(cd, '2026-12-04').total, 2800);
+  assert.strictEqual(M.daily(cd, '2026-12-04', 1)[0].deficit, 600);
+  console.log('v2 tests passed');
+})();

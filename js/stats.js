@@ -39,10 +39,22 @@ const Stats = (() => {
     return n;
   }
 
+  function itemDone(data, date, it) {
+    const d = (data.done || {})[date] || {};
+    if (d._all || d[it.id]) return true;
+    if (it.type === 'w' || it.type === 'bw' || it.type === 'time') {
+      const sets = (((data.sets || {})[date] || {})[it.name]) || [];
+      return sets.filter(s => s.d).length >= it.sets;
+    }
+    return false;
+  }
   function sessionComplete(data, date) {
-    const s = P.sessionFor(date); const d = data.done[date] || {};
-    if (d._all) return true;
-    return s.items.length > 0 && s.items.every(it => d[it.id]);
+    const s = P.sessionFor(date);
+    return s.items.length > 0 && s.items.every(it => itemDone(data, date, it));
+  }
+  function sessionProgress(data, date) {
+    const s = P.sessionFor(date); const n = s.items.length;
+    return n ? s.items.filter(it => itemDone(data, date, it)).length / n : 0;
   }
   const foodTotals = (food, date) => (food[date] || []).reduce((a, f) => ({ kcal: a.kcal + (+f.kcal || 0), protein: a.protein + (+f.protein || 0) }), { kcal: 0, protein: 0 });
 
@@ -103,6 +115,6 @@ const Stats = (() => {
     }
     return out;
   }
-  return { avgWeight, movingAvgSeries, latest, projection, streak, streaks, sessionComplete, foodTotals, weeklyReport, parseCSV, normDate, sortedWeights };
+  return { avgWeight, movingAvgSeries, latest, projection, streak, streaks, sessionComplete, sessionProgress, itemDone, foodTotals, weeklyReport, parseCSV, normDate, sortedWeights };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;

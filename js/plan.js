@@ -42,15 +42,18 @@ const PLAN = (() => {
   };
 
   const L = (name, sets, reps) => ({ name, sets, reps });
+  const W = (name, sets, reps) => ({ name, sets, reps, type: 'w' });   // weight x reps
+  const BW = (name, sets, reps) => ({ name, sets, reps, type: 'bw' }); // bodyweight reps
+  const T = (name, sets, reps) => ({ name, sets, reps, type: 'time' }); // seconds
   const P1 = {
-    A: [L('Goblet squat', 3, '10'), L('Machine chest press', 3, '12'), L('Lat pulldown', 3, '12'), L('Low row', 3, '12'), L('Plank', 3, '30-45 sec')],
-    B: [L('Dumbbell Romanian deadlift', 3, '10'), L('Seated dumbbell shoulder press', 3, '10'), L('Seated leg curl', 3, '12'), L('Low row', 3, '12'), L('Machine or cable crunch', 3, '15')],
-    C: [L('Seated leg press', 3, '12'), L('Dumbbell bench press (or incline)', 3, '10'), L('One-arm dumbbell row', 3, '10 each'), L('Lateral raises', 3, '15'), L('Reverse crunch or floor leg raise', 3, '12')]
+    A: [W('Goblet squat', 3, '10'), W('Machine chest press', 3, '12'), W('Lat pulldown', 3, '12'), W('Low row', 3, '12'), T('Plank', 3, '30-45')],
+    B: [W('Dumbbell Romanian deadlift', 3, '10'), W('Seated dumbbell shoulder press', 3, '10'), W('Seated leg curl', 3, '12'), W('Low row', 3, '12'), W('Machine or cable crunch', 3, '15')],
+    C: [W('Seated leg press', 3, '12'), W('Dumbbell bench press (or incline)', 3, '10'), W('One-arm dumbbell row', 3, '10'), W('Lateral raises', 3, '15'), BW('Reverse crunch or floor leg raise', 3, '12')]
   };
   const P2 = {
-    A: [L('Barbell back squat', 4, '8'), L('Barbell bench press', 4, '8'), L('Lat pulldown', 3, '10'), L('Low row / chest-supported row', 3, '10'), L('Plank or ab wheel', 3, '45 sec')],
-    B: [L('Barbell Romanian deadlift', 3, '8'), L('Overhead press', 3, '8'), L('Assisted pull-up or lat pulldown', 3, '8-10'), L('Seated leg curl', 3, '12'), L('Hanging or floor leg raises', 3, '12')],
-    C: [L('Seated leg press', 4, '10'), L('Incline dumbbell press', 3, '10'), L('Barbell or one-arm dumbbell row', 3, '8-10'), L('Lateral raises', 3, '15'), L('Cable or machine crunch', 3, '15')]
+    A: [W('Barbell back squat', 4, '8'), W('Barbell bench press', 4, '8'), W('Lat pulldown', 3, '10'), W('Low row / chest-supported row', 3, '10'), T('Plank or ab wheel', 3, '45')],
+    B: [W('Barbell Romanian deadlift', 3, '8'), W('Overhead press', 3, '8'), W('Assisted pull-up or lat pulldown', 3, '8-10'), W('Seated leg curl', 3, '12'), BW('Hanging or floor leg raises', 3, '12')],
+    C: [W('Seated leg press', 4, '10'), W('Incline dumbbell press', 3, '10'), W('Barbell or one-arm dumbbell row', 3, '8-10'), W('Lateral raises', 3, '15'), W('Cable or machine crunch', 3, '15')]
   };
 
   const d = s => new Date(s + 'T00:00:00Z');
@@ -90,7 +93,7 @@ const PLAN = (() => {
     const mk = arr => arr.map((x, i) => ({ id: 'x' + i, ...x }));
 
     if (date < '2026-12-04') return out('rest', 'Prep day', mk([L('Weigh in on an empty stomach', 1, ''), L('Pack gym bag, sleep by 9:30 PM', 1, '')]), { note: 'Plan starts Fri 4 Dec.' });
-    if (date === '2026-12-04') return out('gym', 'Start-up session (machines)', mk([L('Seated leg curl', 3, '12'), L('Pectoral fly', 3, '12'), L('Lat pulldown', 3, '12'), L('Low row', 3, '12'), L('Seated leg press', 3, '12'), L('Practise goblet squat, DB RDL, DB bench (light)', 1, 'form only')]));
+    if (date === '2026-12-04') return out('gym', 'Start-up session (machines)', mk([W('Seated leg curl', 3, '12'), W('Pectoral fly', 3, '12'), W('Lat pulldown', 3, '12'), W('Low row', 3, '12'), W('Seated leg press', 3, '12'), L('Practise goblet squat, DB RDL, DB bench (light)', 1, 'form only')]));
     if (date >= GOAL) {
       if (date === GOAL) return out('test', 'CHECKPOINT: 15 March', mk([L('Weight (empty stomach)', 1, ''), L('Waist at belly-button level', 1, ''), L('Photos: front, side, back', 1, ''), L('Review lifts, time trial, push-up/sit-up results', 1, ''), L('Easy walk', 1, '')]), { note: 'Then continue Phase 3 toward 70 kg by mid-May.' });
     }

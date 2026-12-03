@@ -1,7 +1,7 @@
 /* Local-first data store (localStorage). Export/import JSON to move between devices. */
 const Store = (() => {
   const KEY = 'vidaamuyarchi.v1';
-  const empty = () => ({ weights: {}, water: {}, food: {}, done: {}, lifts: {}, body: {}, results: {}, meals: [], settings: { notify: false, csvUrl: '', geminiKey: '' } });
+  const empty = () => ({ weights: {}, water: {}, food: {}, done: {}, lifts: {}, sets: {}, notes: {}, body: {}, results: {}, meals: [], settings: { notify: false, csvUrl: '', geminiKey: '' } });
   let data;
   try { data = Object.assign(empty(), JSON.parse(localStorage.getItem(KEY) || '{}')); data.settings = Object.assign(empty().settings, data.settings); }
   catch (e) { data = empty(); }
@@ -15,6 +15,13 @@ const Store = (() => {
     removeFood(date, i) { (data.food[date] || []).splice(i, 1); save(); },
     toggle(date, id) { const d = (data.done[date] = data.done[date] || {}); d[id] = !d[id]; if (!d[id]) delete d[id]; save(); },
     setLift(date, id, v) { (data.lifts[date] = data.lifts[date] || {})[id] = v; save(); },
+    sets(date, name) { return ((data.sets[date] = data.sets[date] || {})[name] = (data.sets[date] || {})[name] || []); },
+    patchSet(date, name, i, patch) { const a = this.sets(date, name); a[i] = Object.assign(a[i] || { w: null, r: null, d: false }, patch); save(); },
+    addSet(date, name, init) { this.sets(date, name).push(Object.assign({ w: null, r: null, d: false }, init || {})); save(); },
+    removeSet(date, name) { const a = this.sets(date, name); a.pop(); if (!a.length) delete data.sets[date][name]; save(); },
+    fillSets(date, name, n, w, r) { data.sets[date] = data.sets[date] || {}; data.sets[date][name] = [...Array(n)].map(() => ({ w, r, d: true })); save(); },
+    clearSets(date, name) { if (data.sets[date]) delete data.sets[date][name]; save(); },
+    setNote(date, id, v) { (data.notes[date] = data.notes[date] || {})[id] = v; save(); },
     setBody(date, patch) { data.body[date] = Object.assign(data.body[date] || {}, patch); save(); },
     setResult(date, patch) { data.results[date] = Object.assign(data.results[date] || {}, patch); save(); },
     saveMeal(m) { if (!data.meals.find(x => x.name.toLowerCase() === m.name.toLowerCase())) { data.meals.push(m); save(); } },
