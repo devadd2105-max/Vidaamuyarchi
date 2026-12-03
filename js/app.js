@@ -65,7 +65,7 @@
     const mon = P.mondayOf(TODAY), days = [...Array(7)].map((_, i) => P.addDays(mon, i));
     return `<div class="card"><h3>This week <small>${shortNice(mon)} to ${shortNice(days[6])}</small></h3>${days.map(d => { const q = P.sessionFor(d), s = dayState(d), n = q.items.length; return `<button class="wrow ${s} ${d === view ? 'sel' : ''}" data-act="goto" data-d="${d}"><span class="wd">${q.dayName.slice(0, 3)}<b>${+d.slice(8)}</b></span><span class="wt"><b>${esc(q.title)}</b><small>${esc(q.time || '')}${q.type === 'rest' ? '' : ' · ' + n + ' blocks'}</small></span><span class="wst">${STATE_ICON[s] || ''}</span></button>`; }).join('')}</div>`;
   }
-  const MANTRA = `<div class="mantra"><div class="mq">&ldquo;</div><p class="mta" lang="ta">இந்த உலகமே உன்னை எதிர்த்தாலும்... எல்லா சூழ்நிலையும் உனக்கு எதிராக மாறினாலும்... நீ தோத்துட்ட, தோத்துட்டன்னு உன் முன்னாடி நின்னு பல குரல் அலறினாலும்... நீயா ஒத்துக்குற வரைக்கும், எவனாலும், எங்கேயும், எப்போதும் உன்னை ஜெயிக்க முடியாது.</p><p class="men">Never ever give up.</p><div class="mby">&mdash; Ajith Kumar</div></div>`;
+  const MANTRA = `<div class="mantra"><button class="mhide" data-act="quote-hide" aria-label="Hide quote" title="Hide quote">&times;</button><div class="mq">&ldquo;</div><p class="mta" lang="ta">இந்த உலகமே உன்னை எதிர்த்தாலும்... எல்லா சூழ்நிலையும் உனக்கு எதிராக மாறினாலும்... நீ தோத்துட்ட, தோத்துட்டன்னு உன் முன்னாடி நின்னு பல குரல் அலறினாலும்... நீயா ஒத்துக்குற வரைக்கும், எவனாலும், எங்கேயும், எப்போதும் உன்னை ஜெயிக்க முடியாது.</p><p class="men">Never ever give up.</p><div class="mby">&mdash; Ajith Kumar</div></div>`;
   const greeting = () => { const h = sgNow().h; return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
   const BUILD = '2026-12-03.5';
   function syncBanner() {
@@ -251,7 +251,7 @@
   }
   function personalCard() {
     const S = D.settings;
-    return `<div class="card"><h3>Personal <small>shown across the app</small></h3><div class="fields"><div><label for="pName">Display name</label><input id="pName" maxlength="40" value="${esc(S.name || '')}" placeholder="Devadarshan"></div><div><label for="pGoal">Goal weight (kg)</label><input id="pGoal" type="number" inputmode="decimal" min="40" max="88" step="0.5" value="${goalKg()}"></div><div><label for="pSteps">Daily steps goal</label><input id="pSteps" type="number" inputmode="numeric" min="1000" max="50000" step="500" value="${stepGoal()}"></div></div><button class="btn alt" style="margin-top:10px" data-act="save-person">Save personal settings</button><div class="row" style="margin-top:14px;align-items:center"><span class="avatar big"></span><div style="flex:1"><label for="pPhoto">Profile photo</label><input id="pPhoto" type="file" accept="image/*" data-change="photo"></div>${S.photo ? '<button class="btn alt" data-act="photo-del">Remove</button>' : ''}</div><h3 style="margin-top:16px">Dashboard metrics <small>untick to hide</small></h3><div class="chips">${Object.keys(KPI_NAMES).map(k => `<label class="chip ${(S.hide || {})[k] ? '' : 'on'}"><input type="checkbox" data-change="hidek" data-k="${k}" ${(S.hide || {})[k] ? '' : 'checked'}> ${KPI_NAMES[k]}</label>`).join('')}</div></div>`;
+    return `<div class="card"><h3>Personal <small>shown across the app</small></h3><div class="fields"><div><label for="pName">Display name</label><input id="pName" maxlength="40" value="${esc(S.name || '')}" placeholder="Devadarshan"></div><div><label for="pGoal">Goal weight (kg)</label><input id="pGoal" type="number" inputmode="decimal" min="40" max="88" step="0.5" value="${goalKg()}"></div><div><label for="pSteps">Daily steps goal</label><input id="pSteps" type="number" inputmode="numeric" min="1000" max="50000" step="500" value="${stepGoal()}"></div></div><button class="btn alt" style="margin-top:10px" data-act="save-person">Save personal settings</button><div class="row" style="margin-top:14px;align-items:center"><span class="avatar big"></span><div style="flex:1"><label for="pPhoto">Profile photo</label><input id="pPhoto" type="file" accept="image/*" data-change="photo"></div>${S.photo ? '<button class="btn alt" data-act="photo-del">Remove</button>' : ''}</div><h3 style="margin-top:16px">Dashboard metrics <small>untick to hide</small></h3><div class="chips">${Object.keys(Object.assign({ quote: 'Motivation quote' }, KPI_NAMES)).map(k => { const NM = Object.assign({ quote: 'Motivation quote' }, KPI_NAMES); return `<label class="chip ${(S.hide || {})[k] ? '' : 'on'}"><input type="checkbox" data-change="hidek" data-k="${k}" ${(S.hide || {})[k] ? '' : 'checked'}> ${NM[k]}</label>`; }).join('')}</div></div>`;
   }
 
   // ================= WORKOUT =================
@@ -485,7 +485,7 @@
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const y = window.scrollY;
     paintAvatar();
-    $('#view').innerHTML = syncBanner() + (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, workout: renderWorkout, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
+    $('#view').innerHTML = syncBanner() + (tab === 'today' ? (((D.settings && D.settings.hide) || {}).quote ? '' : MANTRA) + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, workout: renderWorkout, plan: renderPlan }[tab]() + (tab === 'insights' ? yearCard() + archiveCard() : '');
     window.scrollTo(0, y);
     const ym = $('#ymap'); if (ym) { const tw = ym.querySelector('.today'); if (tw) ym.scrollLeft = Math.max(0, tw.offsetLeft - 120); }
   }
@@ -544,6 +544,7 @@
       Store.save(); render();
     },
     'photo-del'() { D.settings.photo = ''; Store.save(); toast('Photo removed'); render(); },
+    'quote-hide'() { D.settings.hide = Object.assign({}, D.settings.hide, { quote: true }); Store.save(); toast('Quote hidden. Bring it back in Body > Dashboard metrics'); render(); },
     'tpl-save'() {
       const name = $('#tName').value.trim(), lines = $('#tLines').value.split('\n').map(x => x.trim()).filter(Boolean);
       if (!name) return toast('Name the workout'); if (!lines.length) return toast('Add at least one exercise');

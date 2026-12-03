@@ -272,3 +272,4 @@ label.chip{cursor:pointer;display:inline-flex;gap:6px;align-items:center}label.c
 .top .brand.mob{min-width:0}.top .brandrow,.top .brand{min-width:0}
 .kpi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs button{font-size:10.5px!important;white-space:nowrap}
+.mhide{position:absolute;top:8px;right:10px;z-index:2;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#F4EDE0;font-size:20px;line-height:1;cursor:pointer}
