@@ -8,21 +8,40 @@ import java.net.URL
 
 /** Minimal Supabase client (REST only). Uses the public publishable key; Row Level Security limits access to your own rows. */
 object Supabase {
+    init { System.setProperty("http.keepAlive", "false") }
     private const val URL_ = "https://quglfqdjdkmhdwauwzvq.supabase.co"
     private const val KEY = "sb_publishable_hnYYrf4P07pEMLL7GO181g_IF6549H9"
     private const val PREFS = "session"
 
     private fun call(method: String, path: String, token: String?, body: String?, extra: Map<String, String> = emptyMap()): Pair<Int, String> {
+        var last: Exception? = null
+        repeat(3) { attempt ->
+            try { return once(method, path, token, body, extra) }
+            catch (e: java.io.IOException) { last = e; Thread.sleep(400L * (attempt + 1)) }
+        }
+        throw RuntimeException("Network problem: " + (last?.message ?: "unknown"))
+    }
+
+    private fun once(method: String, path: String, token: String?, body: String?, extra: Map<String, String>): Pair<Int, String> {
         val c = URL(URL_ + path).openConnection() as HttpURLConnection
-        c.requestMethod = method; c.connectTimeout = 20000; c.readTimeout = 30000
-        c.setRequestProperty("apikey", KEY)
-        c.setRequestProperty("Authorization", "Bearer " + (token ?: KEY))
-        c.setRequestProperty("Content-Type", "application/json")
-        extra.forEach { (k, v) -> c.setRequestProperty(k, v) }
-        if (body != null) { c.doOutput = true; c.outputStream.use { it.write(body.toByteArray()) } }
-        val code = c.responseCode
-        val text = (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
-        return code to text
+        try {
+            c.requestMethod = method; c.connectTimeout = 20000; c.readTimeout = 30000
+            c.useCaches = false
+            c.setRequestProperty("Connection", "close")
+            c.setRequestProperty("Accept", "application/json")
+            c.setRequestProperty("apikey", KEY)
+            if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
+            c.setRequestProperty("Content-Type", "application/json")
+            extra.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            if (body != null) {
+                val bytes = body.toByteArray(Charsets.UTF_8)
+                c.doOutput = true; c.setFixedLengthStreamingMode(bytes.size)
+                c.outputStream.use { it.write(bytes) }
+            }
+            val code = c.responseCode
+            val text = (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            return code to text
+        } finally { c.disconnect() }
     }
 
     private fun save(ctx: Context, j: JSONObject) {
@@ -43,7 +62,7 @@ object Supabase {
 
     fun signIn(ctx: Context, email: String, password: String) {
         val (code, text) = call("POST", "/auth/v1/token?grant_type=password", null, JSONObject().put("email", email).put("password", password).toString())
-        if (code >= 400) throw RuntimeException(JSONObject(text).optString("error_description", "Sign-in failed ($code)"))
+        if (code >= 400) throw RuntimeException(try { JSONObject(text).optString("error_description", "Sign-in failed ($code)") } catch (e: Exception) { "Sign-in failed ($code)" })
         save(ctx, JSONObject(text))
     }
 
