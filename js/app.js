@@ -222,9 +222,12 @@
         <div class="row"><button class="btn" data-act="save-settings">Save settings</button><button class="btn alt" data-act="notify">${S.notify ? 'Notifications: ON' : 'Enable notifications'}</button></div>
         <div class="row" style="margin-top:8px"><button class="btn alt" data-act="logout">Log out on this device</button></div>
         <p class="note">Notifications fire while the app is open or running in the background. Your Gym calendar reminders are the reliable wake-up alarm.</p></div>
+      <div class="card"><h3>Cloud sync <small>${Sync.user ? 'signed in' : 'optional'}</small></h3>
+        ${Sync.user ? `<p class="note" style="margin:0 0 8px">Signed in as <b>${esc(Sync.user)}</b>. Every change is saved to your Supabase and shows on your other devices.</p><div class="row"><button class="btn" data-act="sync-now">Sync now</button><button class="btn alt" data-act="sync-out">Sign out</button></div>` : `<input id="cEmail" type="email" placeholder="Email" autocomplete="username" style="margin-bottom:8px"><input id="cPass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" style="margin-bottom:8px"><div class="row"><button class="btn" data-act="sync-in">Sign in</button><button class="btn alt" data-act="sync-up">Create account</button></div>`}
+        <p class="note" id="syncMsg">${esc(Sync.status.text)}</p></div>
       <div class="card"><h3>Backup and move between devices</h3><div class="row"><button class="btn alt" data-act="export">Copy backup</button><button class="btn alt" data-act="import">Restore from box</button></div>
         <textarea id="bk" placeholder="Backup JSON appears here. Paste a backup here and tap Restore." style="margin-top:8px"></textarea>
-        <p class="note">Data lives on each device. Copy a backup on one device, paste it on another and tap Restore.</p></div></div></div>`;
+        <p class="note">Without cloud sync, data lives on each device. Copy a backup on one device, paste it on another and tap Restore.</p></div></div></div>`;
   }
 
   // ================= render + events =================
@@ -278,6 +281,10 @@
     async notify() { if (!('Notification' in window)) return toast('Not supported here'); const p = await Notification.requestPermission(); D.settings.notify = p === 'granted'; Store.save(); toast(D.settings.notify ? 'Notifications on' : 'Permission denied'); render(); },
     export() { $('#bk').value = Store.exportJSON(); $('#bk').select(); try { navigator.clipboard.writeText($('#bk').value); toast('Copied'); } catch (e) { toast('Select and copy'); } },
     import() { try { Store.importJSON($('#bk').value); toast('Restored'); location.reload(); } catch (e) { toast('Invalid backup'); } },
+    async 'sync-in'() { try { await Sync.signIn($('#cEmail').value.trim(), $('#cPass').value); await Sync.sync(); toast('Signed in'); } catch (e) { toast(e.message); } render(); },
+    async 'sync-up'() { try { await Sync.signUp($('#cEmail').value.trim(), $('#cPass').value); await Sync.sync(); toast('Account created'); } catch (e) { toast(e.message); } render(); },
+    async 'sync-now'() { await Sync.sync(); render(); },
+    'sync-out'() { Sync.signOut(); render(); },
     async 'sync-csv'() { await syncCsv(true); render(); }
   };
   function addFood(save) {
@@ -346,5 +353,7 @@
   setInterval(() => { const t = sgToday(); if (t !== TODAY) { if (view === TODAY) view = t; TODAY = t; render(); } notifyTick(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCsv(false).then(render); });
   window.vmRefresh = render;
+  Sync.onStatus(st => { const m = document.getElementById('syncMsg'); if (m) m.textContent = st.text; });
+  Sync.start();
   syncCsv(false).then(render); render(); notifyTick();
 })();

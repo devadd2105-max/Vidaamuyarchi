@@ -5,8 +5,13 @@ const Store = (() => {
   let data;
   try { data = Object.assign(empty(), JSON.parse(localStorage.getItem(KEY) || '{}')); data.settings = Object.assign(empty().settings, data.settings); }
   catch (e) { data = empty(); }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage full or blocked */ } };
+  const hooks = [];
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage full or blocked */ } };
+  const save = () => { data._t = Date.now(); persist(); hooks.forEach(h => { try { h(); } catch (e) { /* ignore */ } }); };
   return {
+    onSave(fn) { hooks.push(fn); },
+    /* replace contents in place (keeps references valid) without marking as a local edit */
+    applyRemote(obj, t) { const keep = data.settings; Object.keys(data).forEach(k => delete data[k]); Object.assign(data, empty(), obj); data.settings = Object.assign(empty().settings, obj.settings || {}, { geminiKey: keep.geminiKey, csvUrl: keep.csvUrl || (obj.settings || {}).csvUrl || '', notify: keep.notify }); data._t = t; persist(); },
     get data() { return data; },
     save,
     setWeight(date, kg) { if (kg) data.weights[date] = kg; else delete data.weights[date]; save(); },

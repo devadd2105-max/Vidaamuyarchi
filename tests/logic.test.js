@@ -83,3 +83,14 @@ const Pr = require('../js/progression.js'), Wt = require('../js/watch.js'), M = 
   assert.strictEqual(M.daily(cd, '2026-12-04', 1)[0].deficit, 600);
   console.log('v2 tests passed');
 })();
+
+// ---- sync merge ----
+{
+  const Sync = require('../js/sync.js');
+  const a = { weights: { d1: 90, d2: 89.5 }, food: { d: [1] } }, b = { weights: { d2: 89, d3: 88.8 }, food: { d: [2] } };
+  const r1 = Sync.merge(a, b, true), r2 = Sync.merge(a, b, false);
+  console.assert(r1.weights.d1 === 90 && r1.weights.d2 === 89 && r1.weights.d3 === 88.8, 'merge remote wins');
+  console.assert(r2.weights.d2 === 89.5 && r2.weights.d3 === 88.8, 'merge local wins');
+  console.assert(!('geminiKey' in Sync.strip({ settings: { geminiKey: 'x', csvUrl: '' }, _t: 1 }).settings) && !('_t' in Sync.strip({ _t: 1 })), 'strip removes secrets');
+  console.log('sync tests ok');
+}

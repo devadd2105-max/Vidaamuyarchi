@@ -54,3 +54,6 @@ Logic tests: `node tests/logic.test.js`
 ## Notes
 - Notifications fire while the app is open or running in the background. True background push would need a push server.
 - Calorie estimates from photos are rough (15-20% either way).
+
+## Cloud sync (Supabase)
+Table `vidaamuyarchi_data` (one JSON row per user, Row Level Security: each user reads and writes only their own row). The app uses only the public publishable key. Sign in or create an account under Plan and settings, then Cloud sync. The Gemini key is never uploaded.
