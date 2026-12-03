@@ -47,6 +47,7 @@
     const mon = P.mondayOf(TODAY), days = [...Array(7)].map((_, i) => P.addDays(mon, i));
     return `<div class="card"><h3>This week <small>${shortNice(mon)} to ${shortNice(days[6])}</small></h3>${days.map(d => { const q = P.sessionFor(d), s = dayState(d), n = q.items.length; return `<button class="wrow ${s} ${d === view ? 'sel' : ''}" data-act="goto" data-d="${d}"><span class="wd">${q.dayName.slice(0, 3)}<b>${+d.slice(8)}</b></span><span class="wt"><b>${esc(q.title)}</b><small>${esc(q.time || '')}${q.type === 'rest' ? '' : ' · ' + n + ' blocks'}</small></span><span class="wst">${STATE_ICON[s] || ''}</span></button>`; }).join('')}</div>`;
   }
+  const MANTRA = `<div class="mantra"><div class="mq">&ldquo;</div><p class="mta" lang="ta">இந்த உலகமே உன்னை எதிர்த்தாலும்... எல்லா சூழ்நிலையும் உனக்கு எதிராக மாறினாலும்... நீ தோத்துட்ட, தோத்துட்டன்னு உன் முன்னாடி நின்னு பல குரல் அலறினாலும்... நீயா ஒத்துக்குற வரைக்கும், எவனாலும், எங்கேயும், எப்போதும் உன்னை ஜெயிக்க முடியாது.</p><p class="men">Never ever give up.</p><div class="mby">&mdash; Ajith Kumar</div></div>`;
   function briefing() {
     const sess = P.sessionFor(view), dn = D.done[view] || {}, ft = Stats.foodTotals(D.food, view), b = D.body[view] || {}, water = D.water[view] || 0;
     const prog = Stats.sessionProgress(D, view), kt = kcalTarget();
@@ -296,7 +297,7 @@
     const gp = (() => { const l = Stats.latest(D.weights); return l ? Math.max(0, Math.min(100, 100 * (89.9 - l[1]) / (89.9 - 70))) : 0; })(); $('#goalW').style.width = gp + '%'; $('#goalPct').textContent = Math.round(gp) + '% to 70 kg';
     document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const y = window.scrollY;
-    $('#view').innerHTML = (tab === 'today' ? briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, plan: renderPlan }[tab]();
+    $('#view').innerHTML = (tab === 'today' ? MANTRA + briefing() : '') + kpiStrip() + { today: renderToday, weight: renderWeight, food: renderFood, body: renderBody, insights: renderInsights, plan: renderPlan }[tab]();
     window.scrollTo(0, y);
   }
   const rowSet = el => { const r = el.closest('.srow'); return { w: r.querySelector('[data-k=w]'), r: r.querySelector('[data-k=r]') }; };
